@@ -51,12 +51,18 @@
   }
 
   * { box-sizing: border-box; }
+  html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
   body {
     margin: 0;
     font-family: var(--ce-font);
     line-height: 1.65;
     font-size: 14.5px;
     -webkit-font-smoothing: antialiased;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
   }
 
   a { color: var(--ce-info); text-decoration: none; }
@@ -65,12 +71,17 @@
   /* Layout */
   .app-shell {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+    width: 100%;
+  }
+  .app-shell > * {
+    min-width: 0;
+    max-width: 100%;
   }
   @media (min-width: 960px) {
     body.standalone .app-shell {
-      grid-template-columns: 268px 1fr;
+      grid-template-columns: 268px minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
@@ -667,6 +678,37 @@
     font-size: 13px;
   }
 
+  /* Responsive Roadmap Grid (replaces wide SVG on small phones) */
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  @media (min-width: 600px) {
+    .roadmap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  .roadmap-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ce-border);
+    background: var(--ce-secondary);
+    cursor: pointer;
+    text-align: left;
+    color: var(--ce-fg);
+    font-family: inherit;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .roadmap-card:hover { transform: translateY(-1px); border-color: var(--ce-primary); }
+  .roadmap-card.c-claude { border-left: 3px solid var(--ce-claude); }
+  .roadmap-card.c-openai { border-left: 3px solid var(--ce-openai); }
+  .roadmap-card.c-both { border-left: 3px solid var(--ce-primary); }
+  .roadmap-card strong { font-size: 13.5px; }
+  .roadmap-card span { font-size: 12px; color: var(--ce-muted); }
+
   /* Inline SVG Architecture Diagram */
   .svg-box {
     background: var(--ce-secondary);
@@ -740,54 +782,33 @@
 
       <div class="section-card">
         <h2>Bản đồ Lộ trình 6 Bước</h2>
-        <div class="svg-box">
-          <svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ 6 bài học Context Engineering">
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b95a7" />
-              </marker>
-            </defs>
-            <!-- Row 1 -->
-            <g class="svg-step" onclick="openTab('tab-1')" style="cursor:pointer">
-              <rect x="8" y="14" width="205" height="62" rx="10" fill="rgba(217,119,87,0.16)" stroke="#d97757" stroke-width="1.5"/>
-              <text x="20" y="36" fill="currentColor" font-size="12.5" font-weight="700">01. Tư duy nền tảng</text>
-              <text x="20" y="55" fill="#9aa3b2" font-size="11">Attention Budget, Context Rot</text>
-            </g>
-            <line x1="213" y1="45" x2="243" y2="45" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
-            <g class="svg-step" onclick="openTab('tab-2')" style="cursor:pointer">
-              <rect x="247" y="14" width="205" height="62" rx="10" fill="rgba(16,163,127,0.15)" stroke="#10a37f" stroke-width="1.5"/>
-              <text x="259" y="36" fill="currentColor" font-size="12.5" font-weight="700">02. Ngắn hạn &amp; Caching</text>
-              <text x="259" y="55" fill="#9aa3b2" font-size="11">Trimming, Editing, Compaction</text>
-            </g>
-            <line x1="452" y1="45" x2="482" y2="45" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
-            <g class="svg-step" onclick="openTab('tab-3')" style="cursor:pointer">
-              <rect x="486" y="14" width="205" height="62" rx="10" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.5"/>
-              <text x="498" y="36" fill="currentColor" font-size="12.5" font-weight="700">03. RAG &amp; Memory dài hạn</text>
-              <text x="498" y="55" fill="#9aa3b2" font-size="11">Contextual RAG, Dreaming</text>
-            </g>
-            <!-- Connector down -->
-            <path d="M 588 76 L 588 92 L 110 92 L 110 105" fill="none" stroke="#8b95a7" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-            <!-- Row 2 -->
-            <g class="svg-step" onclick="openTab('tab-4')" style="cursor:pointer">
-              <rect x="8" y="107" width="205" height="62" rx="10" fill="rgba(217,119,87,0.16)" stroke="#d97757" stroke-width="1.5"/>
-              <text x="20" y="129" fill="currentColor" font-size="12.5" font-weight="700">04. Tools, MCP &amp; Skills</text>
-              <text x="20" y="148" fill="#9aa3b2" font-size="11">Code Mode, Progressive Load</text>
-            </g>
-            <line x1="213" y1="138" x2="243" y2="138" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
-            <g class="svg-step" onclick="openTab('tab-5')" style="cursor:pointer">
-              <rect x="247" y="107" width="205" height="62" rx="10" fill="rgba(16,163,127,0.15)" stroke="#10a37f" stroke-width="1.5"/>
-              <text x="259" y="129" fill="currentColor" font-size="12.5" font-weight="700">05. Harness Engineering</text>
-              <text x="259" y="148" fill="#9aa3b2" font-size="11">Context Reset, PLANS.md, Eval</text>
-            </g>
-            <line x1="452" y1="138" x2="482" y2="138" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
-            <g class="svg-step" onclick="openTab('tab-6')" style="cursor:pointer">
-              <rect x="486" y="107" width="205" height="62" rx="10" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.5"/>
-              <text x="498" y="129" fill="currentColor" font-size="12.5" font-weight="700">06. Multi-Agent &amp; 2026</text>
-              <text x="498" y="148" fill="#9aa3b2" font-size="11">Tách vs Gộp, Gỡ Scaffolding</text>
-            </g>
-          </svg>
+        <div class="roadmap-grid">
+          <button class="roadmap-card c-claude" onclick="openTab('tab-1')" type="button">
+            <strong>01. Tư duy nền tảng</strong>
+            <span>Attention Budget, Context Rot, Right Altitude</span>
+          </button>
+          <button class="roadmap-card c-openai" onclick="openTab('tab-2')" type="button">
+            <strong>02. Ngắn hạn &amp; Caching</strong>
+            <span>Trimming, Context Editing, Compaction</span>
+          </button>
+          <button class="roadmap-card c-both" onclick="openTab('tab-3')" type="button">
+            <strong>03. RAG &amp; Memory dài hạn</strong>
+            <span>Contextual RAG, Memory Tool, Dreaming</span>
+          </button>
+          <button class="roadmap-card c-claude" onclick="openTab('tab-4')" type="button">
+            <strong>04. Tools, MCP &amp; Skills</strong>
+            <span>Tool Search, Code Mode, Progressive Disclosure</span>
+          </button>
+          <button class="roadmap-card c-openai" onclick="openTab('tab-5')" type="button">
+            <strong>05. Harness Engineering</strong>
+            <span>Context Reset, PLANS.md, Evaluator Loop</span>
+          </button>
+          <button class="roadmap-card c-both" onclick="openTab('tab-6')" type="button">
+            <strong>06. Multi-Agent &amp; 2026</strong>
+            <span>Tách vs Gộp, 7 công cụ, Gỡ Scaffolding</span>
+          </button>
         </div>
-        <p style="font-size:12.5px; color:var(--ce-muted); margin-bottom:0;">💡 Nhấn trực tiếp vào bất kỳ ô nào trên sơ đồ để mở bài học tương ứng.</p>
+        <p style="font-size:12.5px; color:var(--ce-muted); margin-bottom:0;">💡 Chạm vào từng thẻ để mở trực tiếp bài học tương ứng.</p>
       </div>
 
       <div class="section-card">
