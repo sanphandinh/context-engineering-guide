@@ -528,6 +528,49 @@
     margin-top: 2px;
   }
 
+  /* Video Transcript Takeaways */
+  .transcript-box {
+    margin-top: 8px;
+    border-top: 1px dashed var(--ce-border);
+    padding-top: 8px;
+  }
+  .transcript-box summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ce-info);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+  .transcript-box summary::-webkit-details-marker { display: none; }
+  .transcript-box summary::after { content: "▾"; opacity: 0.8; }
+  .transcript-box[open] summary::after { content: "▴"; }
+  .transcript-body {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ce-fg);
+    background: var(--ce-card);
+    border: 1px solid var(--ce-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .transcript-body ul { margin: 0; padding-left: 18px; }
+  .transcript-body li { margin-bottom: 6px; }
+  .transcript-body li:last-child { margin-bottom: 0; }
+  .ts-tag {
+    display: inline-block;
+    font-family: var(--ce-mono);
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--ce-secondary);
+    color: var(--ce-info);
+    margin-right: 4px;
+  }
+
   /* Filter UI */
   .filter-bar {
     display: flex;
@@ -958,6 +1001,18 @@
                 <span>Tư duy thiết kế agent đơn giản, tối ưu ngữ cảnh &amp; tránh over-engineering</span>
                 <a href="https://www.youtube.com/watch?v=D7_ipDqhtwk" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
               </div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa trích từ Transcript (Barry Zhang, Anthropic)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><span class="ts-tag">02:45</span><strong>Checklist 4 tiêu chí chọn Agent vs Workflow:</strong> (1) <em>Độ mơ hồ</em> — vẽ được cây quyết định thì dùng Workflow; (2) <em>Ngân sách token</em> — nếu chỉ có ~$0.10/tác vụ (~30K–50K token như CSKH số lượng lớn) thì dùng Workflow; (3) <em>Nút thắt năng lực</em> — gặp bước yếu thì thu hẹp phạm vi; (4) <em>Khả năng phát hiện lỗi</em> — coding cực hợp với agent vì có unit test &amp; CI kiểm chứng ngay.</li>
+                    <li><span class="ts-tag">05:45</span><strong>Giữ lõi đơn giản nhất có thể:</strong> Mọi agent dù khác bề mặt đều chung đúng 3 thành phần: <em>Environment + Tools + System Prompt</em> chạy trong vòng lặp. Đừng tối ưu phức tạp sớm làm chết tốc độ thử nghiệm.</li>
+                    <li><span class="ts-tag">08:06</span><strong>Tư duy "Đặt mình vào Context Window của Agent" (Think like your agents):</strong> Mỗi lượt model chỉ thấy 10K–20K token. Ví dụ Computer Use Agent bấm chuột giống như <em>"nhắm mắt 3–5 giây dùng máy tính trong bóng tối"</em> rồi mở mắt thấy ảnh chụp mới — đặt mình vào đó mới thấy nó thiếu gì (như độ phân giải màn hình, hành động được phép).</li>
+                    <li><span class="ts-tag">10:30</span><strong>Mẹo thực chiến của Anthropic:</strong> Quăng thẳng system prompt, mô tả tool hoặc toàn bộ <em>trajectory</em> cho chính Claude đọc và hỏi: <em>"Chỗ nào gây mơ hồ? Vì sao ở bước này bạn ra quyết định đó? Cần thêm ngữ cảnh gì?"</em></li>
+                    <li><span class="ts-tag">11:40</span><strong>3 hướng phát triển lớn:</strong> Agent nhận thức ngân sách (<em>budget-aware</em> theo tiền/thời gian/token), <em>self-evolving tools</em> (agent tự cải thiện tool của mình), và giao tiếp <em>multi-agent bất đồng bộ</em> để bảo vệ context window của agent chính.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -1078,6 +1133,17 @@
                 <span>Cách OpenAI quản lý trạng thái phiên và compaction ở tầng hạ tầng</span>
                 <a href="https://www.youtube.com/watch?v=2YHa1vhnmK0" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
               </div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa trích từ Transcript (OpenAI Agents API)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><span class="ts-tag">00:15</span><strong>Hosted Codex Harness qua 1 API:</strong> OpenAI tự lo orchestration, quản lý phiên và context management để bạn chỉ cần cung cấp tools, dữ liệu và quy trình.</li>
+                    <li><span class="ts-tag">00:35</span><strong>Case study điều tra sự cố Production (Outage):</strong> Nối observability &amp; code changes qua <strong>MCP</strong>, truyền runbook xử lý sự cố qua <strong>Skill</strong>, và gắn sandbox riêng (của OpenAI, bên thứ 3 hoặc hạ tầng nội bộ).</li>
+                    <li><span class="ts-tag">01:00</span><strong>Xử lý log khổng lồ vượt Context Window:</strong> Dùng <strong>Programmatic Tool Calling</strong> để agent viết code lọc log ngay trong sandbox — tránh tốn token truyền raw data qua model.</li>
+                    <li><span class="ts-tag">01:25</span><strong>Kết hợp Sub-agent + Compaction:</strong> Tách 2 sub-agent điều tra song song (code changes vs telemetry), còn trong phiên dài thì <strong>Compaction</strong> tóm tắt tiến độ cũ để đi tiếp cho tới khi xuất báo cáo <em>root cause</em> kèm bằng chứng cho đội on-call.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -1203,6 +1269,19 @@
                 <span>Video được Anthropic dẫn trực tiếp trong bài "The components of agent memory"</span>
                 <a href="https://www.youtube.com/watch?v=CXhYDOvgpuU" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
               </div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa trích từ Transcript (David &amp; Alex, Anthropic Applied AI)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><span class="ts-tag">07:20</span><strong>Bức tường 200K token ngoài đời thực:</strong> Chỉ ~50 lần bấm nút + ảnh màn hình là đầy 200K token. Chạy liên tục 3 tuần trên Twitch nghĩa là Claude phải <strong>tự tóm tắt &amp; reset context vài nghìn lần</strong>.</li>
+                    <li><span class="ts-tag">08:25</span><strong>Ẩn dụ phim <em>Memento</em> (Giấy nhớ Post-it):</strong> Nếu chỉ cắt/xóa lịch sử mà không có file <em>external knowledge base</em> (mục tiêu, Pokémon đang có, bài học chiến lược), Claude sẽ bị mất trí nhớ trắng sau mỗi lần reset.</li>
+                    <li><span class="ts-tag">11:00</span><strong>Nguy hiểm của "ngữ cảnh sai" trong môi trường:</strong> Nhân vật Mẹ trong game nói dối <em>"Giáo sư Oak ở nhà kế bên"</em> — Claude tin tuyệt đối và mắc kẹt tìm mãi ở đó. Cũng như trong repo thật, 1 dòng doc sai có thể dẫn agent đi lạc hàng giờ.</li>
+                    <li><span class="ts-tag">23:40</span><strong>LLM không có cảm nhận thời gian:</strong> Claude tưởng tấm thảm chùi chân là hộp thoại và bấm nút suốt <strong>8 tiếng (15.000 lần)</strong>! <strong>Cách sửa tối giản (<span class="ts-tag">30:20</span>):</strong> Đừng viết "Frankenstein prompt" chặn mọi lỗi vặt — chỉ cần bơm thêm <code>step count</code> (số bước hiện tại) vào context và nhắc đổi chiến lược nếu thử quá lâu.</li>
+                    <li><span class="ts-tag">25:20</span><strong>Rủi ro gộp hành động phá hủy:</strong> Claude gộp 15 lần bấm nút A trong 1 tool call mà không kiểm tra giữa chừng → vô tình xóa mất chiêu tấn công duy nhất. Với thao tác có hậu quả không thể hoàn tác, bắt buộc phải đi chậm &amp; xác minh từng bước.</li>
+                    <li><span class="ts-tag">18:00</span><strong>Bước nhảy thật sự giữa các đời model:</strong> Thị giác đọc màn hình Game Boy hầu như không tăng nhiều, nhưng khả năng <strong>tự nghi ngờ giả thuyết cũ, quay lui (backtracking) và đổi chiến lược</strong> mới là thứ giúp agent đi xa hơn gấp nhiều lần.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -1317,6 +1396,18 @@
                 <span>Bài nói kinh điển về Agent Skills &amp; Progressive Disclosure</span>
                 <a href="https://www.youtube.com/watch?v=CEvIs9y1uog" target="_blank" rel="noopener">YouTube ↗</a>
               </div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa trích từ Transcript (Barry Zhang &amp; Mahesh Murag)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><span class="ts-tag">01:15</span><strong>"Code is all we need":</strong> Thay vì xây hàng chục agent riêng cho từng ngành, thực tế chỉ cần 1 <em>general-purpose agent</em> có <strong>Bash + Filesystem</strong> — code là giao diện vạn năng để lấy dữ liệu, phân tích Python và xuất file báo cáo.</li>
+                    <li><span class="ts-tag">02:15</span><strong>Ẩn dụ Thiên tài 300 IQ vs Chuyên gia Thuế:</strong> Model rất thông minh nhưng thiếu chuyên môn quy trình. Bạn không muốn thiên tài tự suy diễn lại luật thuế từ đầu mỗi lần — bạn cần thực thi nhất quán bằng <strong>Skills</strong> (thư mục chứa file, git-version được).</li>
+                    <li><span class="ts-tag">03:30</span><strong>Scripts làm Tool giải cứu Context:</strong> Tool truyền thống luôn chiếm context window và model không tự sửa được. Anthropic thấy Claude cứ viết đi viết lại 1 script Python định dạng slide → bảo Claude <strong>lưu thẳng script đó vào thư mục Skill để "chính nó trong tương lai" gọi lại</strong>!</li>
+                    <li><span class="ts-tag">08:20</span><strong>Phân vai chuẩn giữa MCP và Skills:</strong> <strong>MCP = Kết nối (Connectivity)</strong> với hệ thống bên ngoài; <strong>Skills = Chuyên môn (Expertise)</strong> điều phối nhiều công cụ MCP theo đúng quy trình doanh nghiệp (cả nhân sự phi kỹ thuật như Tài chính, Nhân sự, Pháp lý cũng viết được).</li>
+                    <li><span class="ts-tag">13:30</span><strong>Continuous Learning &amp; Ngăn xếp máy tính (<span class="ts-tag">14:30</span>):</strong> <em>Model = CPU</em> · <em>Agent Runtime = Hệ điều hành (OS)</em> · <em>Skills = Ứng dụng (Apps)</em>. Khi agent tự viết và cập nhật Skill, Claude ở <strong>ngày thứ 30</strong> sẽ giỏi hơn hẳn ngày đầu tiên.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
           <div class="video-card">
@@ -1454,6 +1545,17 @@
               <div class="hero-kicker" style="margin:0"><span class="badge openai">OpenAI · AI Engineer</span></div>
               <div class="video-title">Building on the Codex Harness — Dominik Kundel (OpenAI)</div>
               <div class="video-foot"><span>Kiến trúc Codex App Server &amp; lớp chỉ dẫn</span><a href="https://www.youtube.com/watch?v=9WiBJRO84yY" target="_blank" rel="noopener">YouTube ↗</a></div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa nội dung bài nói (Dominik Kundel, OpenAI)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><strong>WebSocket Mode thay SSE:</strong> Khi model nhanh đạt &gt;1.000 token/giây, mạng trở thành nút thắt. WebSocket bền vững chỉ gửi phần <em>tool-call result tăng thêm</em> thay vì đẩy lại cả context mỗi lượt.</li>
+                    <li><strong>Khóa trần ngân sách Skills ~2% context:</strong> Nếu quá nhiều Skill, Codex tự cắt tỉa description; các tool không dùng ngay được đánh dấu <em>deferred</em> và chỉ nạp qua tool-search.</li>
+                    <li><strong>Auto-Review Subagent chống "Approval Fatigue":</strong> Lệnh rủi ro cao kích hoạt 1 sub-agent <em>read-only</em> (không quyền spawn) đối chiếu ý định lệnh với transcript (phân biệt xóa file người dùng yêu cầu vs xóa nhầm <code>.git</code>).</li>
+                    <li><strong>Continuation Prompts + Sandbox theo HĐH:</strong> Bơm continuation prompt đến khi model gọi <code>update_goal</code>; cô lập bằng <code>seatbelt</code> (macOS), <code>bubblewrap</code> (Linux), lõi Codex viết bằng Rust mã nguồn mở.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
           <div class="video-card">
@@ -1465,6 +1567,16 @@
               <div class="hero-kicker" style="margin:0"><span class="badge openai">OpenAI DevDay 2026</span></div>
               <div class="video-title">Harness-as-a-Service: Building with the Agents API | DevDay 2026</div>
               <div class="video-foot"><span>Đưa Codex Harness lên hạ tầng managed</span><a href="https://www.youtube.com/watch?v=b7l_Dhe1h8M" target="_blank" rel="noopener">YouTube ↗</a></div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa trích từ Transcript (Charlie &amp; Steve, OpenAI)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><span class="ts-tag">02:30</span><strong>"Tháp Maslow của API":</strong> <em>Responses API</em> (nền tảng đa phương thức) → <em>Codex</em> (đôi tay thực thi) → <em>Agents API</em> (Harness-as-a-Service tự lo vận hành).</li>
+                    <li><span class="ts-tag">05:15</span><strong>3 bài toán cực khó khi chạy Agent nhiều giờ/ngày trên Cloud:</strong> (1) Tách cloud harness khỏi execution sandbox; (2) Nhóm log theo <strong>turn</strong> để người dùng theo dõi &amp; bẻ lái (<em>steering</em>); (3) <strong>Khôi phục an toàn 99.9% khi rớt mạng/deploy giữa chừng</strong> (tránh chạy lặp lệnh sửa file đã thực thi) kết hợp Compaction.</li>
+                    <li><span class="ts-tag">11:45</span><strong>Demo thực tế đặt lại vé máy bay bị hủy:</strong> Nạp Skill + MCP qua <code>capability_directories</code>, bật <code>max_concurrent_subagents: 2</code> chạy song song, bắt agent tạo 3 file đầu ra gồm <strong><code>proposal.json</code>, <code>options.json</code> và 1 script Python kiểm chứng ràng buộc tất định</strong> — đồng thời giữ nút duyệt <em>Human-in-the-loop</em> trước khi khóa vé.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -1571,6 +1683,17 @@
                 <span>Hướng dẫn chính thức từ đội ngũ Anthropic</span>
                 <a href="https://www.youtube.com/watch?v=6eBSHbLKuN0" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
               </div>
+              <details class="transcript-box" open>
+                <summary>📝 Tinh hoa nội dung bài nói (Boris Cherny &amp; Cat Wu, Anthropic)</summary>
+                <div class="transcript-body">
+                  <ul>
+                    <li><strong>Không index Vector DB lên cloud:</strong> Claude Code đọc file local theo nhu cầu (<em>just-in-time</em>) và tra trực tiếp lịch sử <code>git log</code> / <code>git blame</code> — không chờ index, giữ dữ liệu tươi mới &amp; riêng tư.</li>
+                    <li><strong>Bắt đầu bằng Codebase Q&amp;A thay vì ép viết tính năng ngay:</strong> Hỏi cấu trúc, luồng auth, lý do thiết kế trước → giúp Anthropic rút thời gian onboarding kỹ sư mới từ <strong>2–3 tuần xuống 2–3 ngày</strong>.</li>
+                    <li><strong>Vòng lặp 4 bước chuẩn:</strong> <em>Explore (quét cấu trúc) → Plan (lập kế hoạch trước khi sửa) → Execute &amp; Test (sửa + chạy test tự kiểm chứng) → Commit</em>.</li>
+                    <li><strong>Lệnh thực chiến giảm ma sát:</strong> Dùng <code>/allowed-tools</code> cấp sẵn lệnh an toàn, <code>/install-github-app</code> để gọi <code>@claude</code> trong Issue/PR, và chạy nhiều phiên terminal độc lập song song để cô lập context.</li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </div>
         </div>
