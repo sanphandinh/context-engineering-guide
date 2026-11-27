@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Context Engineering — Lộ trình Học &amp; Sàng lọc Kiến thức (Claude &amp; OpenAI)</title>
+<style>
+  :root {
+    --ce-bg: var(--background, #0f1115);
+    --ce-fg: var(--foreground, #eceef2);
+    --ce-muted: var(--muted-foreground, #9aa3b2);
+    --ce-card: var(--card, #171a21);
+    --ce-secondary: var(--secondary, #1f242f);
+    --ce-border: var(--border, #2a303d);
+    --ce-primary: var(--primary, #6366f1);
+    --ce-primary-fg: var(--primary-foreground, #ffffff);
+    --ce-accent: var(--accent, #222836);
+    --ce-success: var(--success, #22c55e);
+    --ce-warning: var(--warning, #f59e0b);
+    --ce-danger: var(--destructive, #ef4444);
+    --ce-info: var(--info, #38bdf8);
+    --ce-radius: var(--radius, 12px);
+    --ce-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    --ce-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    --ce-claude: #d97757;
+    --ce-openai: #10a37f;
+  }
+
+  body.standalone {
+    background: var(--ce-bg);
+    color: var(--ce-fg);
+    padding: 12px 12px 84px;
+    max-width: 1220px;
+    margin: 0 auto;
+  }
+  @media (min-width: 768px) {
+    body.standalone {
+      padding: 20px 24px 64px;
+    }
+  }
+
+  body.standalone.light-mode {
+    --ce-bg: #f7f8fa;
+    --ce-fg: #14171f;
+    --ce-muted: #5a6475;
+    --ce-card: #ffffff;
+    --ce-secondary: #eef1f6;
+    --ce-border: #dce1ea;
+    --ce-primary: #4f46e5;
+    --ce-accent: #eef2ff;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--ce-font);
+    line-height: 1.65;
+    font-size: 14.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--ce-info); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 960px) {
+    body.standalone .app-shell {
+      grid-template-columns: 268px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+  }
+
+  /* Navigation */
+  .nav-panel {
+    background: var(--ce-card);
+    border: 1px solid var(--ce-border);
+    border-radius: var(--ce-radius);
+    padding: 14px;
+  }
+  @media (min-width: 960px) {
+    body.standalone .nav-panel {
+      position: sticky;
+      top: 16px;
+    }
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ce-claude), var(--ce-openai));
+    flex-shrink: 0;
+  }
+  .theme-btn {
+    display: none;
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+    border: 1px solid var(--ce-border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  body.standalone .theme-btn { display: inline-flex; align-items: center; gap: 4px; }
+
+  .progress-wrap {
+    margin-bottom: 12px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ce-muted);
+    margin-bottom: 5px;
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--ce-secondary);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--ce-claude), var(--ce-openai));
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .nav-list::-webkit-scrollbar { display: none; }
+  @media (min-width: 960px) {
+    body.standalone .nav-list {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      overflow-x: visible;
+    }
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+  @media (min-width: 960px) {
+    body.standalone .nav-btn {
+      white-space: normal;
+      padding: 8px 10px;
+      min-height: 36px;
+    }
+  }
+  .mobile-bar {
+    display: none;
+  }
+  @media (max-width: 959px) {
+    body.standalone .mobile-bar {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 900;
+      background: var(--ce-card);
+      border-top: 1px solid var(--ce-border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 -4px 18px rgba(0,0,0,0.28);
+    }
+    body.standalone .mobile-bar .btn {
+      min-height: 42px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    body.standalone .mobile-bar-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ce-muted);
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    h1 { font-size: 19px; }
+    .hero-card, .section-card { padding: 14px; }
+    .btn, .filter-chip { min-height: 40px; }
+    .quiz-q { min-height: 44px; padding: 12px; }
+  }
+  .nav-btn:hover { border-color: var(--ce-border); filter: brightness(1.06); }
+  .nav-btn.active {
+    background: var(--ce-primary);
+    color: var(--ce-primary-fg);
+    border-color: var(--ce-primary);
+  }
+  .nav-num {
+    font-family: var(--ce-mono);
+    font-size: 11px;
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+  .nav-check {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.9;
+  }
+
+  /* Main content */
+  .lesson-pane { display: none; }
+  .lesson-pane.active { display: block; }
+
+  .hero-card {
+    background: var(--ce-card);
+    border: 1px solid var(--ce-border);
+    border-radius: var(--ce-radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .hero-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--ce-border);
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+  }
+  .badge.claude { border-color: rgba(217, 119, 87, 0.5); color: var(--ce-claude); background: rgba(217, 119, 87, 0.12); }
+  .badge.openai { border-color: rgba(16, 163, 127, 0.5); color: var(--ce-openai); background: rgba(16, 163, 127, 0.12); }
+  .badge.evergreen { border-color: rgba(34, 197, 94, 0.45); color: var(--ce-success); background: rgba(34, 197, 94, 0.12); }
+  .badge.tradeoff { border-color: rgba(245, 158, 11, 0.45); color: var(--ce-warning); background: rgba(245, 158, 11, 0.12); }
+  .badge.outdated { border-color: rgba(239, 68, 68, 0.45); color: var(--ce-danger); background: rgba(239, 68, 68, 0.12); }
+
+  h1 {
+    font-size: 21px;
+    line-height: 1.3;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 16.5px;
+    line-height: 1.35;
+    margin: 0 0 10px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 14.5px;
+    margin: 12px 0 6px;
+  }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  code {
+    font-family: var(--ce-mono);
+    font-size: 12.5px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+  }
+
+  .section-card {
+    background: var(--ce-card);
+    border: 1px solid var(--ce-border);
+    border-radius: var(--ce-radius);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+
+  .callout {
+    border-left: 3px solid var(--ce-primary);
+    background: var(--ce-secondary);
+    padding: 11px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  .callout.warn { border-left-color: var(--ce-warning); }
+  .callout.good { border-left-color: var(--ce-success); }
+
+  /* Two-column comparison */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 10px 0;
+  }
+  @media (min-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+  .mini-box {
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .mini-box h3 { margin-top: 0; }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ce-border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--ce-secondary);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ce-muted);
+  }
+
+  /* Official Diagram Gallery */
+  .media-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  @media (min-width: 620px) {
+    .media-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  .diagram-card {
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .diagram-frame {
+    background: #ffffff;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-in;
+    position: relative;
+    min-height: 150px;
+  }
+  .diagram-frame img {
+    max-width: 100%;
+    max-height: 290px;
+    width: auto;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+  .zoom-pill {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(15, 17, 21, 0.78);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .diagram-cap {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    color: var(--ce-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .diagram-cap strong { color: var(--ce-fg); }
+
+  /* Video Cards */
+  .video-card {
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .yt-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0b0d12;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .yt-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0.9;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .yt-box:hover img { transform: scale(1.03); opacity: 1; }
+  .play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.52) 100%);
+  }
+  .play-circle {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .play-triangle {
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 9px 0 9px 16px;
+    border-color: transparent transparent transparent #ffffff;
+    margin-left: 3px;
+  }
+  .yt-box iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .native-video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    display: block;
+  }
+  .video-meta {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .video-title {
+    font-weight: 600;
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .video-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ce-muted);
+    margin-top: 2px;
+  }
+
+  /* Filter UI */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .filter-chip {
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+    border: 1px solid var(--ce-border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .filter-chip.active {
+    background: var(--ce-primary);
+    color: var(--ce-primary-fg);
+    border-color: var(--ce-primary);
+  }
+  .filter-item {
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .filter-item.hidden { display: none; }
+  .filter-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Quiz / Self-check */
+  .quiz-item {
+    border: 1px solid var(--ce-border);
+    border-radius: 9px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    background: var(--ce-secondary);
+  }
+  .quiz-q {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    color: var(--ce-fg);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .quiz-a {
+    display: none;
+    padding: 0 12px 11px;
+    font-size: 13px;
+    color: var(--ce-muted);
+    border-top: 1px solid var(--ce-border);
+    padding-top: 9px;
+  }
+  .quiz-item.open .quiz-a { display: block; }
+
+  /* Lesson Footer Actions */
+  .lesson-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ce-border);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--ce-border);
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: var(--ce-primary);
+    color: var(--ce-primary-fg);
+    border-color: var(--ce-primary);
+  }
+  .btn.done {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: rgba(34, 197, 94, 0.5);
+    color: var(--ce-success);
+  }
+
+  /* Lightbox Modal */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 10, 14, 0.88);
+    z-index: 9999;
+    padding: 20px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94%;
+    max-height: 82%;
+    background: #ffffff;
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .lightbox-caption {
+    color: #f3f4f6;
+    font-size: 13.5px;
+    max-width: 760px;
+    text-align: center;
+  }
+  .lightbox-close {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    background: #1f242f;
+    color: #fff;
+    border: 1px solid #3a4254;
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  /* Inline SVG Architecture Diagram */
+  .svg-box {
+    background: var(--ce-secondary);
+    border: 1px solid var(--ce-border);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .svg-box svg { width: 100%; height: auto; display: block; }
+
+  .sources-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .source-link {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--ce-border);
+    background: var(--ce-secondary);
+    color: var(--ce-fg);
+  }
+  .source-link:hover { border-color: var(--ce-info); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- NAVIGATION -->
+  <aside class="nav-panel" aria-label="Lộ trình học">
+    <div class="brand-row">
+      <div class="brand-title"><span class="brand-dot"></span> Context Engineering</div>
+      <button class="theme-btn" id="themeToggle" type="button">☀/☾ Giao diện</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>Tiến độ học tập</span>
+        <strong id="progressText">0/6 bài</strong>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+    <nav class="nav-list" id="navList">
+      <button class="nav-btn active" data-target="tab-0" type="button"><span class="nav-num">00</span><span>Lộ trình &amp; Bộ lọc</span></button>
+      <button class="nav-btn" data-target="tab-1" type="button"><span class="nav-num">01</span><span>Tư duy nền tảng</span><span class="nav-check" data-check="tab-1"></span></button>
+      <button class="nav-btn" data-target="tab-2" type="button"><span class="nav-num">02</span><span>Ngắn hạn &amp; Caching</span><span class="nav-check" data-check="tab-2"></span></button>
+      <button class="nav-btn" data-target="tab-3" type="button"><span class="nav-num">03</span><span>RAG, Memory &amp; Dreaming</span><span class="nav-check" data-check="tab-3"></span></button>
+      <button class="nav-btn" data-target="tab-4" type="button"><span class="nav-num">04</span><span>Tools, MCP &amp; Skills</span><span class="nav-check" data-check="tab-4"></span></button>
+      <button class="nav-btn" data-target="tab-5" type="button"><span class="nav-num">05</span><span>Harness Engineering</span><span class="nav-check" data-check="tab-5"></span></button>
+      <button class="nav-btn" data-target="tab-6" type="button"><span class="nav-num">06</span><span>Multi-Agent &amp; 2026</span><span class="nav-check" data-check="tab-6"></span></button>
+      <button class="nav-btn" data-target="tab-media" type="button"><span class="nav-num">▶</span><span>Kho Video &amp; Sơ đồ</span></button>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- TAB 0: OVERVIEW & INTERACTIVE KNOWLEDGE FILTER -->
+    <section class="lesson-pane active" id="tab-0">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge claude">Anthropic / Claude</span>
+          <span class="badge openai">OpenAI / Codex</span>
+          <span class="badge">Cập nhật 11/2026</span>
+        </div>
+        <h1>Lộ trình Học &amp; Sàng lọc Kiến thức: Context Engineering</h1>
+        <p style="color: var(--ce-muted); margin-bottom: 0;">Tổng hợp hơn 30 bài viết kỹ thuật, cookbook, sơ đồ gốc và video chính thức từ <strong>Anthropic</strong> &amp; <strong>OpenAI</strong> thành 6 bài học theo trình tự từ cốt lõi đến thực chiến. Nhấn vào từng ảnh sơ đồ để phóng to, nhấn trực tiếp vào thẻ video để xem.</p>
+      </div>
+
+      <div class="section-card">
+        <h2>Bản đồ Lộ trình 6 Bước</h2>
+        <div class="svg-box">
+          <svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ 6 bài học Context Engineering">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b95a7" />
+              </marker>
+            </defs>
+            <!-- Row 1 -->
+            <g class="svg-step" onclick="openTab('tab-1')" style="cursor:pointer">
+              <rect x="8" y="14" width="205" height="62" rx="10" fill="rgba(217,119,87,0.16)" stroke="#d97757" stroke-width="1.5"/>
+              <text x="20" y="36" fill="currentColor" font-size="12.5" font-weight="700">01. Tư duy nền tảng</text>
+              <text x="20" y="55" fill="#9aa3b2" font-size="11">Attention Budget, Context Rot</text>
+            </g>
+            <line x1="213" y1="45" x2="243" y2="45" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <g class="svg-step" onclick="openTab('tab-2')" style="cursor:pointer">
+              <rect x="247" y="14" width="205" height="62" rx="10" fill="rgba(16,163,127,0.15)" stroke="#10a37f" stroke-width="1.5"/>
+              <text x="259" y="36" fill="currentColor" font-size="12.5" font-weight="700">02. Ngắn hạn &amp; Caching</text>
+              <text x="259" y="55" fill="#9aa3b2" font-size="11">Trimming, Editing, Compaction</text>
+            </g>
+            <line x1="452" y1="45" x2="482" y2="45" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <g class="svg-step" onclick="openTab('tab-3')" style="cursor:pointer">
+              <rect x="486" y="14" width="205" height="62" rx="10" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="498" y="36" fill="currentColor" font-size="12.5" font-weight="700">03. RAG &amp; Memory dài hạn</text>
+              <text x="498" y="55" fill="#9aa3b2" font-size="11">Contextual RAG, Dreaming</text>
+            </g>
+            <!-- Connector down -->
+            <path d="M 588 76 L 588 92 L 110 92 L 110 105" fill="none" stroke="#8b95a7" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+            <!-- Row 2 -->
+            <g class="svg-step" onclick="openTab('tab-4')" style="cursor:pointer">
+              <rect x="8" y="107" width="205" height="62" rx="10" fill="rgba(217,119,87,0.16)" stroke="#d97757" stroke-width="1.5"/>
+              <text x="20" y="129" fill="currentColor" font-size="12.5" font-weight="700">04. Tools, MCP &amp; Skills</text>
+              <text x="20" y="148" fill="#9aa3b2" font-size="11">Code Mode, Progressive Load</text>
+            </g>
+            <line x1="213" y1="138" x2="243" y2="138" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <g class="svg-step" onclick="openTab('tab-5')" style="cursor:pointer">
+              <rect x="247" y="107" width="205" height="62" rx="10" fill="rgba(16,163,127,0.15)" stroke="#10a37f" stroke-width="1.5"/>
+              <text x="259" y="129" fill="currentColor" font-size="12.5" font-weight="700">05. Harness Engineering</text>
+              <text x="259" y="148" fill="#9aa3b2" font-size="11">Context Reset, PLANS.md, Eval</text>
+            </g>
+            <line x1="452" y1="138" x2="482" y2="138" stroke="#8b95a7" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <g class="svg-step" onclick="openTab('tab-6')" style="cursor:pointer">
+              <rect x="486" y="107" width="205" height="62" rx="10" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="498" y="129" fill="currentColor" font-size="12.5" font-weight="700">06. Multi-Agent &amp; 2026</text>
+              <text x="498" y="148" fill="#9aa3b2" font-size="11">Tách vs Gộp, Gỡ Scaffolding</text>
+            </g>
+          </svg>
+        </div>
+        <p style="font-size:12.5px; color:var(--ce-muted); margin-bottom:0;">💡 Nhấn trực tiếp vào bất kỳ ô nào trên sơ đồ để mở bài học tương ứng.</p>
+      </div>
+
+      <div class="section-card">
+        <h2>Bộ lọc Sàng lọc Kiến thức (Interactive Filter)</h2>
+        <p style="color:var(--ce-muted); font-size:13.5px;">Lọc nhanh toàn bộ kiến thức rút ra từ Claude &amp; OpenAI theo 3 rổ: <strong>Nên giữ lâu dài</strong>, <strong>Cần cân nhắc Trade-off</strong>, và <strong>Thói quen cũ cần bỏ (2026)</strong>.</p>
+        <div class="filter-bar" id="filterBar">
+          <button class="filter-chip active" data-filter="all" type="button">Tất cả (12)</button>
+          <button class="filter-chip" data-filter="evergreen" type="button">✅ Bất biến (Evergreen)</button>
+          <button class="filter-chip" data-filter="tradeoff" type="button">⚖️ Trade-off</button>
+          <button class="filter-chip" data-filter="outdated" type="button">⚠️ Đang lỗi thời (2026)</button>
+        </div>
+
+        <div id="filterList">
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 1 · Tối đa hóa mật độ tín hiệu (Signal-to-Noise)</strong></div>
+            <div>Mọi token thừa đều rút cạn <em>attention budget</em> và gây <em>context rot</em> dù cửa sổ lớn tới 1M token. Luôn chọn tập token nhỏ nhất nhưng giàu tín hiệu nhất.</div>
+          </div>
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 2 · Xóa rác Tool Output trước khi Compaction</strong></div>
+            <div>Tool result cũ chiếm tới 80%+ token rác. Dọn tool output (Context Editing) và giữ prefix tĩnh ăn Prompt Cache trước khi phải nén lịch sử.</div>
+          </div>
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 3 · Memory phải có chu trình Distill → Consolidate</strong></div>
+            <div>Không bao giờ đổ raw chat vào bộ nhớ dài hạn; luôn chưng cất, khử trùng, xử lý xung đột (hoặc chạy <em>Dreaming</em> ngoại tuyến) và có quy tắc ưu tiên khi tiêm lại.</div>
+          </div>
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 4 · Lọc dữ liệu trong Code/Shell, nạp quy trình qua Skills</strong></div>
+            <div>Dùng sandbox (MCP Code Mode / PTC / Hosted Shell) để lọc dữ liệu lớn ngoài context; dùng <code>SKILL.md</code> nạp <em>progressive disclosure</em> thay vì nhồi system prompt.</div>
+          </div>
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 5 · Trạng thái bền vững sống ngoài Context (Git + Plans)</strong></div>
+            <div>Git commits, file kế hoạch (<code>PLANS.md</code>), danh sách hạng mục JSON và test/CI mới là nguồn sự thật — không phải lịch sử chat.</div>
+          </div>
+          <div class="filter-item" data-cat="evergreen">
+            <div class="filter-top"><span class="badge evergreen">✅ Bất biến</span><span class="badge claude">Claude</span><strong>Bài 6 · Luật cứng đặt ở Hooks/Linter, không phó mặc cho Prompt</strong></div>
+            <div>Bảo mật, chặn đọc <code>.env</code>, format, kiểm thử bắt buộc phải cưỡng chế tất định bằng Hooks/CI thay vì cầu mong model nhớ lời dặn.</div>
+          </div>
+
+          <div class="filter-item" data-cat="tradeoff">
+            <div class="filter-top"><span class="badge tradeoff">⚖️ Trade-off</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 2 &amp; 5 · Compaction vs Context Reset</strong></div>
+            <div>Compaction giữ mạch liên tục nhưng không xóa hết <em>context anxiety</em> trên một số model; Context Reset tạo "trang giấy trắng" nhưng đòi hỏi handoff artifact chuẩn xác.</div>
+          </div>
+          <div class="filter-item" data-cat="tradeoff">
+            <div class="filter-top"><span class="badge tradeoff">⚖️ Trade-off</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 3 · Contextual RAG vs Just-in-Time Search</strong></div>
+            <div>Kho tài liệu lớn/ít đổi hợp Contextual Embeddings + BM25 + Reranking (giảm lỗi tới 67%); codebase biến đổi liên tục hợp agent tự tìm bằng <code>grep/glob/read</code>.</div>
+          </div>
+          <div class="filter-item" data-cat="tradeoff">
+            <div class="filter-top"><span class="badge tradeoff">⚖️ Trade-off</span><span class="badge claude">Claude</span><strong>Bài 6 · Single Agent + Skills vs Multi-Agent</strong></div>
+            <div>Chỉ tách sub-agent khi đo được suy giảm do phình context, cần chạy song song nhánh dùng xong bỏ, hoặc cần kiểm chứng/quyền hạn cô lập.</div>
+          </div>
+
+          <div class="filter-item" data-cat="outdated">
+            <div class="filter-top"><span class="badge outdated">⚠️ Lỗi thời 2026</span><span class="badge openai">OpenAI</span><span class="badge claude">Claude</span><strong>Bài 1 &amp; 6 · Nhồi <code>AGENTS.md</code> / <code>CLAUDE.md</code> như sách giáo khoa</strong></div>
+            <div>Bắt agent đọc <code>architecture.md</code>, <code>database.md</code>, <code>deployment.md</code> trước cả một sửa lỗi typo gây lãng phí context nghiêm trọng với model 2026 (GPT-6 Astra, Claude mới).</div>
+          </div>
+          <div class="filter-item" data-cat="outdated">
+            <div class="filter-top"><span class="badge outdated">⚠️ Lỗi thời 2026</span><span class="badge claude">Claude</span><strong>Bài 4 · Nạp sẵn 50+ MCP tools ngay đầu phiên</strong></div>
+            <div>5 MCP server thông dụng đã ngốn 55K–134K token trước khi làm việc. Hãy chuyển sang <code>Tool Search</code> (tiết kiệm 95% context) hoặc MCP Code Mode.</div>
+          </div>
+          <div class="filter-item" data-cat="outdated">
+            <div class="filter-top"><span class="badge outdated">⚠️ Lỗi thời 2026</span><span class="badge claude">Claude</span><span class="badge openai">OpenAI</span><strong>Bài 6 · Đẻ hàng tá Sub-agent theo sơ đồ tổ chức (Conway's Law)</strong></div>
+            <div>Tạo router + hàng chục specialist sub-agent làm tăng độ trễ, rớt ngữ cảnh khi truyền tay; nhiều hệ thống enterprise 2026 gộp ngược lại về 1 agent chính + Skills đạt chất lượng cao hơn.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-media')" type="button">▶ Xem toàn bộ Kho Video &amp; Sơ đồ</button>
+        <button class="btn primary" onclick="openTab('tab-1')" type="button">Bắt đầu Bài 1 →</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: FOUNDATION -->
+    <section class="lesson-pane" id="tab-1">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 1 / 6</span>
+          <span class="badge claude">Anthropic</span>
+          <span class="badge openai">OpenAI</span>
+        </div>
+        <h1>Tư duy nền tảng: Từ Prompt Engineering sang Context Engineering</h1>
+        <p style="color:var(--ce-muted);">Vì sao cửa sổ 200K–1M token vẫn cần quản lý gắt gao, bản chất của <em>Attention Budget</em>, <em>Context Rot</em>, <em>Context Pollution</em> và nghệ thuật viết chỉ dẫn đúng "độ cao".</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic: Effective context engineering ↗</a>
+          <a class="source-link" href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">OpenAI: Practical guide to building agents ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/news/prompting-long-context" target="_blank" rel="noopener">Anthropic: Prompting long context ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Bước nhảy tư duy &amp; Sơ đồ gốc từ Anthropic</h2>
+        <p><strong>Prompt Engineering</strong> tập trung vào câu chữ của một prompt tĩnh. <strong>Context Engineering</strong> là quy trình tuyển chọn có chu kỳ (<em>iterative curation</em>) cho <strong>toàn bộ trạng thái đi vào LLM ở mỗi lượt</strong>: system instructions, tool schemas, MCP, bộ nhớ ngoài, dữ liệu truy xuất và lịch sử tin nhắn.</p>
+        <div class="callout good">
+          <strong>Nguyên lý số 1 (Anthropic):</strong> <em>"Tìm tập token nhỏ nhất có thể nhưng giàu tín hiệu nhất (smallest possible set of high-signal tokens) để tối đa hóa xác suất đạt đầu ra mong muốn."</em>
+        </div>
+
+        <div class="media-grid">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/519a8efee7ac74f4e8c9c96af1bc9408eb3ccc75.png', 'Sơ đồ chính thức Anthropic: Hiệu chỉnh System Prompt đúng độ cao (Right Altitude) — tránh hai thái cực quá cứng nhắc và quá mơ hồ.')">
+              <img src="https://assets.claude.com/519a8efee7ac74f4e8c9c96af1bc9408eb3ccc75.png" alt="Calibrating the system prompt in context engineering" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap">
+              <strong>Hiệu chỉnh System Prompt đúng "độ cao" (Right Altitude) — Anthropic</strong>
+              <span>Tránh 2 thái cực hỏng: quá thấp (hard-code hàng trăm nhánh if/else dễ vỡ) và quá cao (mơ hồ không có ranh giới).</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. Ba cơ chế làm hỏng Agent khi nhồi Context</h2>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>🧠 Attention Budget &amp; Context Rot (Anthropic)</h3>
+            <p>Transformer cho mỗi token chú ý tới mọi token khác (<em>n</em><sup>2</sup>). Mỗi token thêm vào đều rút cạn <strong>ngân sách chú ý</strong>. Khi context càng dài, khả năng truy hồi chính xác giảm dần (<em>context rot</em>) — dù chưa chạm giới hạn token.</p>
+          </div>
+          <div class="mini-box">
+            <h3>☣️ Context Pollution &amp; Poisoning (OpenAI)</h3>
+            <p><strong>Pollution:</strong> Dữ liệu quan trọng bị vùi dưới hàng nghìn dòng log/JSON. <strong>Poisoning:</strong> Một giả định sai hoặc "kế hoạch của hôm qua" nằm lại trong lịch sử và kéo lệch toàn bộ các lượt sau.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Thái cực System Prompt</th><th>Dấu hiệu nhận biết</th><th>Khuyến nghị chuẩn</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Quá thấp (Vi mô)</strong></td><td>Cầm tay chỉ việc từng câu lệnh, luật <code>if/else</code> dài dằng dặc.</td><td>Rút gọn thành nguyên tắc + tiêu chí kết quả rõ ràng.</td></tr>
+              <tr><td><strong>Quá cao (Mơ hồ)</strong></td><td>"Hãy là lập trình viên giỏi, viết code sạch."</td><td>Bổ sung ranh giới hành vi, cấu trúc đầu ra, 2–3 ví dụ chuẩn mực.</td></tr>
+              <tr><td><strong>Đúng độ cao</strong></td><td>Đủ cụ thể để định hướng, đủ mở để model dùng phán đoán.</td><td>Chia khối rõ bằng Markdown/XML; chỉ bổ sung khi gặp lỗi thực tế.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Video nền tảng chính thức</h2>
+        <div class="media-grid">
+          <div class="video-card">
+            <div class="yt-box" data-yt="D7_ipDqhtwk">
+              <img src="https://i.ytimg.com/vi/D7_ipDqhtwk/hqdefault.jpg" alt="How We Build Effective Agents - Barry Zhang, Anthropic" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">Anthropic · AI Engineer</span></div>
+              <div class="video-title">How We Build Effective Agents — Barry Zhang (Anthropic Applied AI)</div>
+              <div class="video-foot">
+                <span>Tư duy thiết kế agent đơn giản, tối ưu ngữ cảnh &amp; tránh over-engineering</span>
+                <a href="https://www.youtube.com/watch?v=D7_ipDqhtwk" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Câu hỏi tự kiểm tra (Nhấn để xem gợi ý)</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Vì sao nhồi 400K token vào model hỗ trợ 1M token vẫn có thể kém hơn chỉ đưa 30K token chọn lọc?</span><span>▾</span></button>
+          <div class="quiz-a">Do giới hạn <strong>Attention Budget</strong> của Transformer (<em>n</em><sup>2</sup> cặp chú ý) gây ra <strong>Context Rot</strong>: tín hiệu quan trọng bị loãng bởi nhiễu (Context Pollution), độ chính xác chọn tool giảm, đồng thời tăng mạnh độ trễ và chi phí.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. "Right Altitude" khi viết hướng dẫn cho agent nghĩa là gì?</span><span>▾</span></button>
+          <div class="quiz-a">Là viết chỉ dẫn nằm đúng vùng cân bằng: tránh quá cứng nhắc kiểu lập trình if/else dễ gãy, và tránh quá mơ hồ thiếu ranh giới. Nêu rõ mục tiêu, ràng buộc cứng, tiêu chí thành công và 2–3 ví dụ chuẩn mực.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-0')" type="button">← Mục lục</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-1" type="button">✓ Đánh dấu đã học Bài 1</button>
+          <button class="btn primary" onclick="openTab('tab-2')" type="button">Bài 2: Ngắn hạn &amp; Caching →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SHORT-TERM MEMORY, COMPACTION & CACHING -->
+    <section class="lesson-pane" id="tab-2">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 2 / 6</span>
+          <span class="badge openai">OpenAI Cookbook &amp; API</span>
+          <span class="badge claude">Claude Platform</span>
+        </div>
+        <h1>Quản lý Context ngắn hạn: Trimming, Context Editing, Compaction &amp; Prompt Caching</h1>
+        <p style="color:var(--ce-muted);">4 kỹ thuật giữ phiên làm việc 30–100 lượt luôn sắc bén, rẻ và không tràn cửa sổ — cùng cách hóa giải xung đột giữa Compaction và Prompt Caching.</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://developers.openai.com/cookbook/examples/agents_sdk/session_memory" target="_blank" rel="noopener">OpenAI: Short-Term Memory Sessions ↗</a>
+          <a class="source-link" href="https://developers.openai.com/api/docs/guides/compaction" target="_blank" rel="noopener">OpenAI: Compaction Guide ↗</a>
+          <a class="source-link" href="https://developers.openai.com/cookbook/examples/prompt_caching_201" target="_blank" rel="noopener">OpenAI: Prompt Caching 201 ↗</a>
+          <a class="source-link" href="https://claude.com/resources/articles/context-management" target="_blank" rel="noopener">Anthropic: Managing context ↗</a>
+          <a class="source-link" href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">Claude Docs: Context Editing ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Sơ đồ gốc từ OpenAI Cookbook: So sánh Memory, Trimming &amp; Summarization</h2>
+        <div class="media-grid">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://raw.githubusercontent.com/openai/openai-cookbook/main/images/memory_comparison.jpg', 'OpenAI Cookbook: So sánh tổng quan các chiến lược bộ nhớ trong AI Agents.')">
+              <img src="https://raw.githubusercontent.com/openai/openai-cookbook/main/images/memory_comparison.jpg" alt="Memory Comparison in AI Agents - OpenAI Cookbook" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap">
+              <strong>So sánh các chiến lược bộ nhớ AI Agent — OpenAI Cookbook</strong>
+              <span>Phân biệt khi nào giữ nguyên lịch sử, cắt tỉa (Trimming) hay nén thành tóm tắt (Summarization / Clean Room).</span>
+            </div>
+          </div>
+        </div>
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://raw.githubusercontent.com/openai/openai-cookbook/main/images/trimingSession.jpg', 'OpenAI Cookbook: Cơ chế Trimming — chỉ giữ N lượt gần nhất để loại bỏ nhiễu cũ.')">
+              <img src="https://raw.githubusercontent.com/openai/openai-cookbook/main/images/trimingSession.jpg" alt="Context Trimming in Session - OpenAI" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Trimming (Cửa sổ trượt theo User Turn)</strong><span>Không tốn gọi LLM tóm tắt, chống context poisoning từ việc cũ.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://raw.githubusercontent.com/openai/openai-cookbook/main/images/summarizingSession.jpg', 'OpenAI Cookbook: Cơ chế Summarization / Clean Room — nén lịch sử cũ thành trạng thái sạch.')">
+              <img src="https://raw.githubusercontent.com/openai/openai-cookbook/main/images/summarizingSession.jpg" alt="Context Summarization Clean Room - OpenAI" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Summarization / "Clean Room"</strong><span>Lọc bỏ lỗi thử nghiệm cũ nhưng bảo toàn mục tiêu &amp; ràng buộc.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. So sánh cơ chế API: Claude vs OpenAI</h2>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3><span class="badge claude">Claude Platform</span> Context Editing + Compaction</h3>
+            <ul>
+              <li><strong>Tool Result Clearing (<code>clear_tool_uses_20250919</code>):</strong> Xóa tự động kết quả tool cũ nặng ký. Đánh giá nội bộ cho thấy <strong>giảm 84% token</strong> và <strong>tăng 29% hiệu suất</strong> (lên <strong>39%</strong> khi ghép Memory Tool).</li>
+              <li><strong>Thinking Clearing (<code>clear_thinking_20251015</code>):</strong> Dọn khối suy luận cũ, giữ lại khối gần nhất.</li>
+              <li><strong>Keep-Tail Compaction:</strong> Nén lịch sử cũ nhưng giữ nguyên văn vài lượt cuối để không đứt mạch.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3><span class="badge openai">OpenAI Responses API</span> Server-side Compaction</h3>
+            <ul>
+              <li><strong>Auto Compaction:</strong> Bật <code>context_management</code> + <code>compact_threshold</code> trong <code>POST /responses</code>. Khi chạm ngưỡng, server tạo <em>encrypted compaction item</em> mang theo state &amp; reasoning (tương thích ZDR khi <code>store=false</code>).</li>
+              <li><strong>Standalone <code>/responses/compact</code>:</strong> Cho phép client chủ động gọi nén đúng thời điểm.</li>
+              <li><strong>Agents SDK Sessions:</strong> Đóng gói sẵn Trimming và Clean-Room Summarization.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>⚠️ Xung đột giữa Prompt Caching và Compaction / Trimming:</strong><br/>
+          1. Prompt Caching giảm tới <strong>90% chi phí</strong> &amp; <strong>85% độ trễ</strong>, nhưng <strong>token được cache VẪN chiếm chỗ trong context window</strong> và vẫn gây context rot.<br/>
+          2. Vì cache khớp <strong>tiền tố chính xác (exact prefix match)</strong>, cắt/sửa lịch sử ở <em>mỗi lượt</em> sẽ phá vỡ cache liên tục. <strong>Giải pháp:</strong> Sắp xếp cố định từ tĩnh → động (không đặt timestamp giây ở đầu prompt) và chỉ nén/dọn <strong>theo ngưỡng theo đợt (batch threshold)</strong>.
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Video chính thức từ OpenAI</h2>
+        <div class="media-grid">
+          <div class="video-card">
+            <div class="yt-box" data-yt="2YHa1vhnmK0">
+              <img src="https://i.ytimg.com/vi/2YHa1vhnmK0/hqdefault.jpg" alt="Introducing the Agents API - OpenAI" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge openai">OpenAI Official</span></div>
+              <div class="video-title">Introducing the Agents API — Session State, Sandboxes &amp; Server-side Compaction</div>
+              <div class="video-foot">
+                <span>Cách OpenAI quản lý trạng thái phiên và compaction ở tầng hạ tầng</span>
+                <a href="https://www.youtube.com/watch?v=2YHa1vhnmK0" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Tự kiểm tra</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Thứ tự vệ sinh context tối ưu trong một phiên gọi nhiều tool là gì?</span><span>▾</span></button>
+          <div class="quiz-a">Ưu tiên <strong>(1) Xóa rác tool output cũ (Context Editing)</strong> trước vì an toàn, không méo mạch suy luận và giải phóng lượng token lớn nhất; sau đó mới đến <strong>(2) Compaction theo ngưỡng (batch)</strong> để vừa giữ cache hit rate vừa tạo Clean Room.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. Tại sao đặt <code>Current time: 22:35:14</code> ở dòng đầu System Prompt lại là một lỗi tốn tiền?</span><span>▾</span></button>
+          <div class="quiz-a">Vì chuỗi thay đổi mỗi giây phá vỡ <strong>exact prefix match</strong> ngay từ token đầu tiên, khiến tỷ lệ Prompt Cache hit tụt về 0% cho toàn bộ system prompt, tool schema và lịch sử phía sau.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-1')" type="button">← Bài 1</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-2" type="button">✓ Đánh dấu đã học Bài 2</button>
+          <button class="btn primary" onclick="openTab('tab-3')" type="button">Bài 3: RAG, Memory &amp; Dreaming →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RETRIEVAL & LONG-TERM MEMORY -->
+    <section class="lesson-pane" id="tab-3">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 3 / 6</span>
+          <span class="badge claude">Anthropic · 11/2026</span>
+          <span class="badge openai">OpenAI Cookbook · 2026</span>
+        </div>
+        <h1>Truy xuất ngữ cảnh &amp; Bộ nhớ dài hạn xuyên phiên (RAG, Memory Tool &amp; Dreaming)</h1>
+        <p style="color:var(--ce-muted);">Nâng cấp RAG với Contextual Retrieval, xây dựng kho ký ức xuyên phiên theo chu trình Distill → Consolidate → Inject, và đột phá "Dreaming" của Anthropic cuối 2026.</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://www.anthropic.com/research/components-of-agent-memory" target="_blank" rel="noopener">Anthropic: Components of agent memory (11/2026) ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">Anthropic: Contextual Retrieval ↗</a>
+          <a class="source-link" href="https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization" target="_blank" rel="noopener">OpenAI: Context Personalization ↗</a>
+          <a class="source-link" href="https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction" target="_blank" rel="noopener">OpenAI: Memory &amp; Compaction ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Phân tầng Bộ nhớ &amp; Cơ chế "Dreaming" (Anthropic, 11/2026)</h2>
+        <p>Lấy cảm hứng từ não người (<em>hồi hải mã</em> ghi nhanh tức thời vs <em>vỏ não mới</em> hợp nhất tri thức khi ngủ), Anthropic định nghĩa <strong>Agent Memory là một dự đoán về điều tương lai sẽ cần</strong>, tách biệt hẳn với Weights, In-context learning và Compaction.</p>
+        <ul>
+          <li><strong>Online (trong phiên):</strong> Agent ghi session transcripts, đánh dấu sự kiện nổi bật và viết ghi chú vào <code>/memories</code>.</li>
+          <li><strong>Offline ("Dreaming" khi rảnh):</strong> Tiến trình chạy nền đọc lại transcripts, <strong>phát hiện &amp; sửa ghi chú sai</strong>, gộp ghi chú trùng, xây dựng wiki có liên kết, và chuẩn bị lớp ngữ cảnh nạp sẵn cho phiên kế tiếp.</li>
+        </ul>
+
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/a0bcfa203214d817d2b4261b7188aba8be6db5b2.png', 'Anthropic (11/2026): Phân tầng kiến trúc bộ nhớ xuyên phiên từ Transcripts → Memory Notes → Representations → Injected Context.')">
+              <img src="https://assets.claude.com/a0bcfa203214d817d2b4261b7188aba8be6db5b2.png" alt="Memory hierarchy across sessions - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Tháp phân tầng Agent Memory — Anthropic (11/2026)</strong><span>Từ event log thô đến ghi chú và ngữ cảnh được tiêm lại.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/55ce85bd12860090704a5543a3da7504334ad9a9.png', 'Anthropic (11/2026): Cơ chế Dreaming chạy nền đọc lại transcripts để sửa sai và tinh lọc memory notes.')">
+              <img src="https://assets.claude.com/55ce85bd12860090704a5543a3da7504334ad9a9.png" alt="Memory hierarchy with dreaming - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Cơ chế "Dreaming" — Hợp nhất bộ nhớ lúc rảnh</strong><span>Sửa các ghi chú sai trước khi chúng gây lỗi ở phiên sau.</span></div>
+          </div>
+        </div>
+
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/bb0d44c78cc431fb5e84fbf2cb17c4303bc6bd65.png', 'Anthropic CL-Bench 1.0: So sánh hiệu quả giữa Stateless baseline và Agent có Memory Store (Opus 5.5 tăng từ 0.655 lên 0.838).')">
+              <img src="https://assets.claude.com/bb0d44c78cc431fb5e84fbf2cb17c4303bc6bd65.png" alt="CL-Bench memory benchmark - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Đo lường thực tế trên CL-Bench 1.0</strong><span>Memory giúp agent học từ sai lầm mà không cần sửa trọng số model.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/abd20aaef8320bf91c2fe70f0056d4d20309e7ea.jpg', 'Anthropic: Contextual Retrieval — gắn ngữ cảnh cấp tài liệu vào chunk trước khi tạo Contextual Embeddings và Contextual BM25.')">
+              <img src="https://assets.claude.com/abd20aaef8320bf91c2fe70f0056d4d20309e7ea.jpg" alt="Contextual Retrieval - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Contextual Retrieval (RAG chuẩn)</strong><span>Contextual Embeddings + BM25 giảm lỗi truy xuất <strong>49%</strong>, thêm Reranking giảm tới <strong>67%</strong>.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. Chu trình 4 bước của OpenAI &amp; Mô hình Truy xuất Lai</h2>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3><span class="badge openai">OpenAI</span> State-based Long-Term Memory</h3>
+            <ol>
+              <li><strong>State Object (<code>RunContextWrapper</code>):</strong> Tách <em>Structured Profile</em> (schema cứng) và <em>Memory Notes</em> (linh hoạt).</li>
+              <li><strong>Distill (Trong phiên):</strong> Gọi tool ghi bài học/sở thích vào <em>session notes</em>.</li>
+              <li><strong>Consolidate (Cuối phiên):</strong> Gộp vào global store, <strong>khử trùng (dedupe)</strong> &amp; <strong>xử lý xung đột</strong>.</li>
+              <li><strong>Inject (Đầu phiên mới):</strong> Tiêm lát cắt liên quan theo <strong>thứ tự ưu tiên</strong> (yêu cầu hiện tại &gt; chính sách &gt; ký ức cũ).</li>
+            </ol>
+          </div>
+          <div class="mini-box">
+            <h3>🔀 Contextual RAG vs Just-in-Time Search</h3>
+            <ul>
+              <li><strong>Contextual RAG:</strong> Hợp với kho tài liệu lớn, ít thay đổi (luật, chính sách CSKH, báo cáo tài chính).</li>
+              <li><strong>Just-in-Time (Agentic Search):</strong> Chỉ giữ mục lục/đường dẫn nhẹ, để agent tự dùng <code>grep/glob/read/SQL</code> khi cần — luôn tươi mới 100%, chuẩn cho codebase.</li>
+              <li><strong>Provenance (Nguồn gốc):</strong> Không biến phỏng đoán thành sự thật cứng; luôn giữ nguồn trích dẫn.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Video chính thức từ bài viết Memory của Anthropic</h2>
+        <div class="media-grid">
+          <div class="video-card">
+            <div class="yt-box" data-yt="CXhYDOvgpuU">
+              <img src="https://i.ytimg.com/vi/CXhYDOvgpuU/hqdefault.jpg" alt="Lessons on AI agents from Claude Plays Pokemon - Anthropic" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">Anthropic Official</span></div>
+              <div class="video-title">Lessons on AI agents from Claude Plays Pokémon (Bài học thực chiến về Memory &amp; Note-taking)</div>
+              <div class="video-foot">
+                <span>Video được Anthropic dẫn trực tiếp trong bài "The components of agent memory"</span>
+                <a href="https://www.youtube.com/watch?v=CXhYDOvgpuU" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Tự kiểm tra</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Compaction khác Agent Memory ở điểm cốt lõi nào?</span><span>▾</span></button>
+          <div class="quiz-a"><strong>Compaction</strong> tóm tắt lịch sử để <em>kéo dài phiên hiện tại</em>; còn <strong>Agent Memory</strong> chưng cất tri thức/kinh nghiệm ra ngoài context window để <em>các phiên tương lai</em> khởi đầu thông minh hơn.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. Vì sao cần bước Consolidate / Dreaming thay vì cứ lưu thêm ghi chú mới mãi?</span><span>▾</span></button>
+          <div class="quiz-a">Ghi chú viết vội trong lúc làm việc dễ bị sai, trùng lặp hoặc lỗi thời (<em>memory bloat</em>). Hợp nhất cuối phiên / Dreaming lúc rảnh giúp sửa ghi chú sai, giải quyết mâu thuẫn và giữ kho ký ức gọn sạch.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-2')" type="button">← Bài 2</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-3" type="button">✓ Đánh dấu đã học Bài 3</button>
+          <button class="btn primary" onclick="openTab('tab-4')" type="button">Bài 4: Tools, MCP &amp; Skills →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TOOLS, MCP CODE EXECUTION & SKILLS -->
+    <section class="lesson-pane" id="tab-4">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 4 / 6</span>
+          <span class="badge claude">Anthropic · MCP &amp; Skills</span>
+          <span class="badge openai">OpenAI · Shell + Skills</span>
+        </div>
+        <h1>Tool Hygiene, Code Execution với MCP &amp; Progressive Disclosure (Agent Skills)</h1>
+        <p style="color:var(--ce-muted);">Giải cứu 95% dung lượng context bị đốt bởi hàng chục MCP tool và raw JSON — thông qua Tool Search, Programmatic Tool Calling, Hosted Shell và chuẩn mở <code>SKILL.md</code>.</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://www.anthropic.com/research/advanced-tool-use" target="_blank" rel="noopener">Anthropic: Advanced Tool Use ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/research/code-execution-with-mcp" target="_blank" rel="noopener">Anthropic: Code execution with MCP ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills" target="_blank" rel="noopener">Anthropic: Agent Skills ↗</a>
+          <a class="source-link" href="https://developers.openai.com/blog/skills-shell-tips" target="_blank" rel="noopener">OpenAI: Shell + Skills + Compaction ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Cơn ác mộng 55K–134K Token &amp; Giải pháp Tool Search + PTC</h2>
+        <p>Số liệu thực tế từ Anthropic: nối 5 MCP server phổ biến (GitHub 26K + Slack 21K + Sentry 3K + Grafana 3K + Splunk 2K) đã ngốn ngay <strong>~55K token (58 tools)</strong> trước khi người dùng hỏi câu đầu tiên — thậm chí từng ghi nhận <strong>134K token</strong> chỉ riêng định nghĩa tool.</p>
+        <ul>
+          <li><strong>Tool Search Tool (<code>defer_loading: true</code>):</strong> Chỉ nạp ~500 token công cụ tìm kiếm đầu phiên, phát hiện 3–5 tool thật sự cần (~3K token) → giảm tổng context khởi đầu từ <strong>~77K xuống ~8.7K token (bảo toàn 95% cửa sổ)</strong>.</li>
+          <li><strong>Programmatic Tool Calling (PTC) / MCP Code Mode / OpenAI Hosted Shell:</strong> Agent viết code chạy trong sandbox để gọi lặp tool, lọc hàng nghìn dòng dữ liệu/spreadsheet, rồi chỉ trả kết quả tinh gọn vào context.</li>
+        </ul>
+
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/f359296f770706608901eadaffbff4ca0b67874c.png', 'Anthropic: Tool Search Tool — khám phá và nạp tool theo nhu cầu thay vì nhồi toàn bộ MCP schema ngay từ đầu.')">
+              <img src="https://assets.claude.com/f359296f770706608901eadaffbff4ca0b67874c.png" alt="Tool Search Tool diagram - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Tool Search Tool — Anthropic</strong><span>Giảm ~77K → ~8.7K token trước khi bắt đầu làm việc.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/65737d69a3290ed5c1f3c3b8dc873645a9dcc2eb.png', 'Anthropic: Programmatic Tool Calling (PTC) — gọi tool từ trong môi trường chạy code để xử lý dữ liệu trung gian ngoài context.')">
+              <img src="https://assets.claude.com/65737d69a3290ed5c1f3c3b8dc873645a9dcc2eb.png" alt="Programmatic Tool Calling flow - Anthropic" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Programmatic Tool Calling (PTC)</strong><span>Vòng lặp và lọc dữ liệu diễn ra trong code sandbox, không làm bẩn context.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. Progressive Disclosure &amp; Cấu trúc Agent Skills (<code>SKILL.md</code>)</h2>
+        <p>Cả Anthropic và OpenAI đều hội tụ về chuẩn mở <strong>Agent Skills</strong> — nạp ngữ cảnh quy trình theo 3 tầng: <em>(1) Metadata nhẹ đầu phiên → (2) Đọc <code>SKILL.md</code> khi khớp → (3) Đọc file tham chiếu / chạy script khi cần sâu hơn</em>.</p>
+
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/bfd8dd295b841601ea21a352b6e7218e232f341c.jpg', 'Anthropic: Progressive Disclosure trong Agent Skills — chỉ tải từng lớp thông tin vào context khi thực sự cần.')">
+              <img src="https://assets.claude.com/bfd8dd295b841601ea21a352b6e7218e232f341c.jpg" alt="Progressive disclosure in Agent Skills" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Progressive Disclosure trong Skills</strong><span>Giữ baseline context cực nhẹ dù có hàng chục quy trình.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://assets.claude.com/10eadeae20d054c871c511c1b8529ad6d04860da.jpg', 'Anthropic: Giải phẫu một file SKILL.md chuẩn gồm frontmatter (name, description) và hướng dẫn đóng gói.')">
+              <img src="https://assets.claude.com/10eadeae20d054c871c511c1b8529ad6d04860da.jpg" alt="Anatomy of SKILL.md" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Giải phẫu <code>SKILL.md</code></strong><span><code>description</code> chính là ranh giới định tuyến (routing logic).</span></div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Mẹo viết Skill từ OpenAI (<em>Shell + Skills + Compaction</em> &amp; <em>Rethinking skills</em>):</strong><br/>
+          • Viết <code>description</code> như <strong>routing logic</strong> ("Dùng khi... / Không dùng khi..."), thêm <strong>negative examples</strong> để giảm kích hoạt nhầm.<br/>
+          • ❌ Quá rộng: <em>"Use when working with databases, queries, models."</em><br/>
+          • ✅ Chính xác: <em>"Use when adding or changing a Postgres migration, or reviewing its rollout."</em>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Video chuyên sâu về Agent Skills &amp; Advanced Tool Use</h2>
+        <div class="media-grid cols-2">
+          <div class="video-card">
+            <div class="yt-box" data-yt="CEvIs9y1uog">
+              <img src="https://i.ytimg.com/vi/CEvIs9y1uog/hqdefault.jpg" alt="Don't Build Agents, Build Skills Instead - Anthropic" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">Anthropic · AI Engineer</span></div>
+              <div class="video-title">Don't Build Agents, Build Skills Instead — Barry Zhang &amp; Mahesh Murag</div>
+              <div class="video-foot">
+                <span>Bài nói kinh điển về Agent Skills &amp; Progressive Disclosure</span>
+                <a href="https://www.youtube.com/watch?v=CEvIs9y1uog" target="_blank" rel="noopener">YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="2MJDdzSXL74">
+              <img src="https://i.ytimg.com/vi/2MJDdzSXL74/hqdefault.jpg" alt="Claude Opus 4.5 solves a puzzle game - Anthropic" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">Anthropic Official</span></div>
+              <div class="video-title">Advanced Tool Use Demo (Từ bài Introducing advanced tool use)</div>
+              <div class="video-foot">
+                <span>Demo thực tế sử dụng công cụ nâng cao</span>
+                <a href="https://www.youtube.com/watch?v=2MJDdzSXL74" target="_blank" rel="noopener">YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Tự kiểm tra</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Tại sao chạy script trong thư mục <code>scripts/</code> của Skill lại tiết kiệm context hơn viết hướng dẫn chi tiết bằng chữ?</span><span>▾</span></button>
+          <div class="quiz-a">Model không cần đọc mã nguồn script vào context — chỉ thực thi script và nhận đúng <strong>stdout</strong> gọn sạch, vừa tiết kiệm token vừa đảm bảo tính chính xác tất định 100%.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. Khi nào nên ưu tiên Programmatic Tool Calling / Shell thay vì gọi tool từng bước?</span><span>▾</span></button>
+          <div class="quiz-a">Khi cần lặp qua nhiều phần tử, lọc/join tập dữ liệu lớn (spreadsheet, log, nhiều API call) — nơi việc đưa kết quả trung gian đi qua context window vừa tốn tiền vừa gây context pollution.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-3')" type="button">← Bài 3</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-4" type="button">✓ Đánh dấu đã học Bài 4</button>
+          <button class="btn primary" onclick="openTab('tab-5')" type="button">Bài 5: Harness Engineering →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: HARNESS ENGINEERING & LONG-RUNNING AGENTS -->
+    <section class="lesson-pane" id="tab-5">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 5 / 6</span>
+          <span class="badge openai">OpenAI · Codex Harness</span>
+          <span class="badge claude">Anthropic · Long-Running Apps</span>
+        </div>
+        <h1>Harness Engineering &amp; Vận hành Agent dài hạn (Multi-Window Workflows)</h1>
+        <p style="color:var(--ce-muted);"><code>Agent = Model + Harness</code>. Cách OpenAI chạy dự án 1 triệu dòng code không viết tay, và cách Anthropic giải quyết <em>Context Anxiety</em> &amp; thiên kiến tự đánh giá bằng kiến trúc 3 vai.</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://openai.com/index/harness-engineering/" target="_blank" rel="noopener">OpenAI: Harness engineering ↗</a>
+          <a class="source-link" href="https://openai.com/index/unrolling-the-codex-agent-loop/" target="_blank" rel="noopener">OpenAI: Unrolling Codex loop ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener">Anthropic: Long-running harnesses ↗</a>
+          <a class="source-link" href="https://www.anthropic.com/research/harness-design-long-running-apps" target="_blank" rel="noopener">Anthropic: Harness design (03/2026) ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Mổ xẻ Vòng lặp Codex &amp; Ranh giới tri thức Agent (Sơ đồ gốc OpenAI)</h2>
+        <div class="media-grid cols-2">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://images.ctfassets.net/kftzwdyauwt9/6eFpyKRVVEF6nNnKv7Tp1o/557f226a1f0e9c704af62a5c842a3037/oai_Unrolling_the_Codex_agent_loop_Agent_loop_desktop-light.svg', 'OpenAI: Unrolling the Codex Agent Loop — chu trình User Input → Context Assembly → Inference → Tool Call → Observation.')">
+              <img src="https://images.ctfassets.net/kftzwdyauwt9/6eFpyKRVVEF6nNnKv7Tp1o/557f226a1f0e9c704af62a5c842a3037/oai_Unrolling_the_Codex_agent_loop_Agent_loop_desktop-light.svg" alt="Unrolling the Codex agent loop - OpenAI" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Vòng lặp Agent cốt lõi của Codex — OpenAI</strong><span>Thiết kế stateless lắp ghép prompt minh bạch từng lượt.</span></div>
+          </div>
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://images.ctfassets.net/kftzwdyauwt9/67Y5AbWYQzVzoHA0ncwx6X/08404ec338d7c29e8bc0cc662172e4b0/oai_Unrolling_the_Codex_agent_loop_Multi-turn_agent_loop_desktop-light.svg', 'OpenAI: Multi-turn Agent Loop — cách ngữ cảnh tích tụ qua nhiều lượt tương tác và gọi công cụ.')">
+              <img src="https://images.ctfassets.net/kftzwdyauwt9/67Y5AbWYQzVzoHA0ncwx6X/08404ec338d7c29e8bc0cc662172e4b0/oai_Unrolling_the_Codex_agent_loop_Multi-turn_agent_loop_desktop-light.svg" alt="Multi-turn Codex agent loop - OpenAI" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Vòng lặp Đa lượt (Multi-turn) — OpenAI</strong><span>Cách observation từ tool được khâu nối lại vào lượt kế tiếp.</span></div>
+          </div>
+        </div>
+        <div class="media-grid">
+          <div class="diagram-card">
+            <div class="diagram-frame" onclick="openLightbox('https://images.ctfassets.net/kftzwdyauwt9/7uWHsJIC6o3uQPsnQ2Avz9/8be3e321892054bd215afb2b250a176a/OAI_Harness_engineering_The_limits_of_agent_knowledge_desktop-light.png', 'OpenAI Harness Engineering: Ranh giới tri thức của Agent — mọi thứ không nằm trong repo/tài liệu dễ đọc đều vô hình với agent.')">
+              <img src="https://images.ctfassets.net/kftzwdyauwt9/7uWHsJIC6o3uQPsnQ2Avz9/8be3e321892054bd215afb2b250a176a/OAI_Harness_engineering_The_limits_of_agent_knowledge_desktop-light.png" alt="The limits of agent knowledge - OpenAI Harness Engineering" loading="lazy" />
+              <span class="zoom-pill">🔍 Phóng to</span>
+            </div>
+            <div class="diagram-cap"><strong>Harness Engineering: Ranh giới tri thức của Agent — OpenAI</strong><span>"Humans steer. Agents execute." Repo phải có <em>Agent Legibility</em>: <code>AGENTS.md</code> làm mục lục ngắn, cây <code>docs/</code> chuẩn hóa, <code>PLANS.md</code> tự đủ và doc-gardening agent giữ tài liệu luôn khớp code.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. Hai lỗi chí mạng của tác vụ dài hạn &amp; Video Demo trực tiếp từ Anthropic</h2>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>😰 Context Anxiety → Context Reset</h3>
+            <p>Khi context dần đầy, một số model vội vàng cắt góc và kết thúc sớm. <strong>Compaction</strong> tóm tắt tại chỗ không luôn xóa được cảm giác này → <strong>Context Reset</strong> (khởi tạo phiên trắng tinh + bàn giao <em>structured handoff artifact</em> + <code>feature_list.json</code> + Git) giữ độ tỉnh táo cao nhất.</p>
+          </div>
+          <div class="mini-box">
+            <h3>🪞 Self-Evaluation Bias → Planner–Generator–Evaluator</h3>
+            <p>Agent tự chấm bài chính mình luôn khen nức nở dù UI/code tầm thường. Tách vai <strong>Evaluator độc lập</strong> có rubric rõ ràng (kiểu GAN) giúp chất lượng ứng dụng dài hơi nhảy vọt.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:14px;">🎬 Video Demo MP4 gốc từ Anthropic (<em>Harness design for long-running apps</em>, 03/2026)</h3>
+        <div class="media-grid cols-2">
+          <div class="video-card">
+            <video class="native-video" controls preload="metadata" playsinline>
+              <source src="https://assets.claude.com/9877febd34432f7f582aecd0023b951223605c6a.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">MP4 gốc · Anthropic</span></div>
+              <div class="video-title">Demo 1: Vòng lặp Generator–Evaluator nâng chất lượng thiết kế Frontend</div>
+              <div class="video-foot"><span>Phát trực tiếp không cần YouTube</span><a href="https://assets.claude.com/9877febd34432f7f582aecd0023b951223605c6a.mp4" target="_blank" rel="noopener">Mở file MP4 ↗</a></div>
+            </div>
+          </div>
+          <div class="video-card">
+            <video class="native-video" controls preload="metadata" playsinline>
+              <source src="https://assets.claude.com/555910f9adb3938734940224e7a6f4c7cbbbd8f2.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">MP4 gốc · Anthropic</span></div>
+              <div class="video-title">Demo 2: Ứng dụng Full-stack DAW do 3-Agent Harness tự xây nhiều giờ</div>
+              <div class="video-foot"><span>Minh họa thực tế giới hạn &amp; sức mạnh của QA loop</span><a href="https://assets.claude.com/555910f9adb3938734940224e7a6f4c7cbbbd8f2.mp4" target="_blank" rel="noopener">Mở file MP4 ↗</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Video Talks về Codex Harness &amp; DevDay 2026</h2>
+        <div class="media-grid cols-2">
+          <div class="video-card">
+            <div class="yt-box" data-yt="9WiBJRO84yY">
+              <img src="https://i.ytimg.com/vi/9WiBJRO84yY/hqdefault.jpg" alt="Building on the Codex Harness - Dominik Kundel, OpenAI" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge openai">OpenAI · AI Engineer</span></div>
+              <div class="video-title">Building on the Codex Harness — Dominik Kundel (OpenAI)</div>
+              <div class="video-foot"><span>Kiến trúc Codex App Server &amp; lớp chỉ dẫn</span><a href="https://www.youtube.com/watch?v=9WiBJRO84yY" target="_blank" rel="noopener">YouTube ↗</a></div>
+            </div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="b7l_Dhe1h8M">
+              <img src="https://i.ytimg.com/vi/b7l_Dhe1h8M/hqdefault.jpg" alt="Harness-as-a-Service DevDay 2026 - OpenAI" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge openai">OpenAI DevDay 2026</span></div>
+              <div class="video-title">Harness-as-a-Service: Building with the Agents API | DevDay 2026</div>
+              <div class="video-foot"><span>Đưa Codex Harness lên hạ tầng managed</span><a href="https://www.youtube.com/watch?v=b7l_Dhe1h8M" target="_blank" rel="noopener">YouTube ↗</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Tự kiểm tra</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Khi nào bạn nên chọn Context Reset + Handoff thay vì chỉ dựa vào Compaction?</span><span>▾</span></button>
+          <div class="quiz-a">Khi chuyển giữa các <strong>pha lớn tách biệt</strong> (Plan → Implement → Review) hoặc khi nhận thấy model có dấu hiệu <em>context anxiety</em> / trượt mục tiêu do tích tụ nhiễu qua hàng chục lượt sửa lỗi.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. Vì sao Anthropic khuyên lưu danh sách tính năng bằng JSON thay vì Markdown tự do cho long-running coding agent?</span><span>▾</span></button>
+          <div class="quiz-a">Model ít có xu hướng tự ý xóa hoặc viết lại tiêu chí kiểm tra khi cấu trúc được khóa chặt dưới dạng trường JSON (như <code>"passes": false</code>) so với danh sách văn bản tự do.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-4')" type="button">← Bài 4</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-5" type="button">✓ Đánh dấu đã học Bài 5</button>
+          <button class="btn primary" onclick="openTab('tab-6')" type="button">Bài 6: Multi-Agent &amp; Bộ lọc 2026 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: MULTI-AGENT & 2026 SHIFT -->
+    <section class="lesson-pane" id="tab-6">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge">Bài 6 / 6 (Bài cuối)</span>
+          <span class="badge claude">Anthropic · 06–10/2026</span>
+          <span class="badge openai">OpenAI · 09/2026</span>
+        </div>
+        <h1>Multi-Agent (Tách vs Gộp) &amp; Xu hướng Tối giản Context cuối năm 2026</h1>
+        <p style="color:var(--ce-muted);">Khi nào tách Sub-agent để cô lập context, khi nào gộp ngược lại vào vòng lặp chính, Ma trận 7 công cụ điều hướng Claude Code, và nghệ thuật "gỡ bỏ scaffolding thừa" cho model thế hệ mới.</p>
+        <div class="sources-list">
+          <a class="source-link" href="https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop" target="_blank" rel="noopener">Anthropic: When to fold subagents (10/2026) ↗</a>
+          <a class="source-link" href="https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more" target="_blank" rel="noopener">Anthropic: Steering Claude Code (06/2026) ↗</a>
+          <a class="source-link" href="https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra" target="_blank" rel="noopener">OpenAI: Rethinking skills for GPT-6 Astra (09/2026) ↗</a>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>1. Cú xoay trục 2026: Tách Sub-agent vs Gộp vào Main Loop</h2>
+        <p>Trào lưu 2025 hay tạo hàng chục sub-agent theo sơ đồ tổ chức công ty (<strong>Conway's Law</strong>). Đến cuối 2026, cả Anthropic và OpenAI đều chứng minh: <strong>1 Main Agent + bộ Skills gọn nhẹ</strong> thường thắng cả "1 mega-prompt" lẫn "đội quân sub-agent" về chất lượng, độ trễ và chi phí.</p>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>✅ Chỉ TÁCH Sub-agent khi:</h3>
+            <ul>
+              <li>Đo lường được suy giảm chất lượng do phình context trên 1 agent.</li>
+              <li>Cần chạy <strong>song song</strong> nhiều nhánh có context riêng dùng xong bỏ (deep search, log audit).</li>
+              <li>Cần <strong>cô lập quyền hạn/tool</strong> hoặc vai <strong>kiểm chứng độc lập</strong> (Evaluator/Reviewer).</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>🔁 Nên GỘP về Main Loop + Skills khi:</h3>
+            <ul>
+              <li>Các sub-agent chỉ là router / classifier / phân nhánh domain nhỏ mà model mới tự xử lý được.</li>
+              <li>Truyền tay qua lại gây rớt ngữ cảnh người dùng và tăng độ trễ rõ rệt.</li>
+              <li>Từng team tự viết prompt mâu thuẫn giọng điệu &amp; quy tắc.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>2. Ma trận 7 công cụ điều hướng Context (Anthropic, 06/2026)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Lúc nạp vào Context</th><th>Sau Compaction</th><th>Chi phí</th><th>Dùng cho việc gì?</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Root <code>CLAUDE.md</code> / <code>AGENTS.md</code></strong></td><td>Đầu phiên, luôn ở lại</td><td>Đọc lại tự động</td><td>Cao</td><td>Lệnh build/test, sơ đồ mục lục repo, quy ước cốt lõi.</td></tr>
+              <tr><td><strong>Subdir <code>CLAUDE.md</code></strong></td><td>Khi đọc file trong thư mục con</td><td>Mất đến khi chạm lại</td><td>Thấp</td><td>Quy ước riêng từng module.</td></tr>
+              <tr><td><strong>Path-scoped Rules</strong></td><td>Khi chạm file khớp pattern</td><td>Tự tiêm lại</td><td>Thấp</td><td>Ràng buộc theo loại file (vd: API handler dùng Zod).</td></tr>
+              <tr><td><strong>Skills (<code>SKILL.md</code>)</strong></td><td>Metadata đầu phiên; thân bài khi gọi</td><td>Tái tiêm theo ngân sách</td><td>Thấp</td><td>Quy trình tái sử dụng (deploy, TDD, review, spec).</td></tr>
+              <tr><td><strong>Subagents</strong></td><td>Metadata đầu phiên; chạy riêng</td><td>Chỉ trả tóm tắt cuối</td><td>Rất thấp</td><td>Tác vụ song song, tìm kiếm sâu, cô lập context.</td></tr>
+              <tr><td><strong>Hooks</strong></td><td>Bắn theo sự kiện vòng đời</td><td>Bỏ qua compaction</td><td>~0</td><td>Cưỡng chế tất định: linter, chặn <code>.env</code>, backup PreCompact.</td></tr>
+              <tr><td><strong>System-prompt Append</strong></td><td>Đầu phiên (CLI/config)</td><td>Không bị compact</td><td>Trung bình</td><td>Phong cách trả lời, đổi vai trò toàn cục.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>3. Làn sóng cuối 2026: "Gỡ bỏ Scaffolding thừa" (OpenAI GPT-6 Astra &amp; Claude)</h2>
+        <div class="callout warn">
+          <strong>Bài kiểm tra cắt tỉa mỗi khi lên đời Model (OpenAI, 09/2026):</strong><br/>
+          • ❌ Cũ: <em>"Trước mọi chỉnh sửa, hãy đọc <code>architecture.md</code>, <code>database.md</code>, <code>deployment.md</code>."</em> (Quá lãng phí cho một sửa lỗi typo!)<br/>
+          • ✅ Mới: <em>"Đọc <code>architecture.md</code> khi đổi cấu trúc module; <code>database.md</code> khi sửa schema."</em><br/>
+          • Bỏ bớt kịch bản cầm tay chỉ việc máy móc trong Skill; giữ <code>description</code> thật ngắn gọn để harness không cắt cụt.
+        </div>
+
+        <div class="media-grid">
+          <div class="video-card">
+            <div class="yt-box" data-yt="6eBSHbLKuN0">
+              <img src="https://i.ytimg.com/vi/6eBSHbLKuN0/hqdefault.jpg" alt="Mastering Claude Code in 30 minutes - Anthropic" loading="lazy" />
+              <div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div>
+            </div>
+            <div class="video-meta">
+              <div class="hero-kicker" style="margin:0"><span class="badge claude">Anthropic Official</span></div>
+              <div class="video-title">Mastering Claude Code in 30 minutes — Quản lý Context, CLAUDE.md, Subagents &amp; Workflows</div>
+              <div class="video-foot">
+                <span>Hướng dẫn chính thức từ đội ngũ Anthropic</span>
+                <a href="https://www.youtube.com/watch?v=6eBSHbLKuN0" target="_blank" rel="noopener">Mở trên YouTube ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>4. Tự kiểm tra tổng kết khóa học</h2>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>1. Quy tắc "Không bao giờ đọc file .env" nên đặt ở <code>CLAUDE.md</code>, Skill, hay Hook? Vì sao?</span><span>▾</span></button>
+          <div class="quiz-a">Đặt ở <strong>Hook / Permission deny rule</strong>. Đây là ràng buộc an ninh không thể thương lượng — phải cưỡng chế 100% tất định ở tầng công cụ, không tốn token context và không bị ảnh hưởng bởi compaction.</div>
+        </div>
+        <div class="quiz-item">
+          <button class="quiz-q" type="button"><span>2. Bạn có 1 quy trình release sản phẩm dài 200 dòng chỉ chạy mỗi tuần 1 lần. Đặt nó ở đâu là tối ưu context nhất?</span><span>▾</span></button>
+          <div class="quiz-a">Đóng gói thành một <strong>Skill (<code>SKILL.md</code>)</strong> (kèm script kiểm tra trong <code>scripts/</code>). Đầu phiên chỉ tốn ~30 token metadata; 200 dòng chỉ nạp đúng lúc cần chạy release.</div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-5')" type="button">← Bài 5</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-complete="tab-6" type="button">✓ Đánh dấu hoàn thành Bài 6</button>
+          <button class="btn primary" onclick="openTab('tab-media')" type="button">▶ Mở Kho Video &amp; Sơ đồ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB MEDIA: ALL VIDEOS & OFFICIAL DIAGRAMS -->
+    <section class="lesson-pane" id="tab-media">
+      <div class="hero-card">
+        <div class="hero-kicker">
+          <span class="badge claude">Anthropic Official</span>
+          <span class="badge openai">OpenAI Official</span>
+          <span class="badge">8 Video · 12 Sơ đồ gốc</span>
+        </div>
+        <h1>Kho Video &amp; Sơ đồ Chính thức (Anthropic &amp; OpenAI)</h1>
+        <p style="color:var(--ce-muted); margin-bottom:0;">Xem nhanh toàn bộ video kỹ thuật (gồm cả 2 video MP4 gốc phát trực tiếp và 6 bài nói YouTube chính thức) kèm thư viện sơ đồ kiến trúc có thể bấm phóng to.</p>
+      </div>
+
+      <div class="section-card">
+        <h2>🎬 Video Demo MP4 trực tiếp (Anthropic Harness 2026)</h2>
+        <div class="media-grid cols-2">
+          <div class="video-card">
+            <video class="native-video" controls preload="metadata" playsinline>
+              <source src="https://assets.claude.com/9877febd34432f7f582aecd0023b951223605c6a.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <div class="video-title">Anthropic: Generator–Evaluator Frontend Loop (MP4)</div>
+              <div class="video-foot"><span>Bài 5 · Harness Design</span><a href="https://assets.claude.com/9877febd34432f7f582aecd0023b951223605c6a.mp4" target="_blank" rel="noopener">Mở MP4 ↗</a></div>
+            </div>
+          </div>
+          <div class="video-card">
+            <video class="native-video" controls preload="metadata" playsinline>
+              <source src="https://assets.claude.com/555910f9adb3938734940224e7a6f4c7cbbbd8f2.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <div class="video-title">Anthropic: Full-stack App xây bằng 3-Agent Harness (MP4)</div>
+              <div class="video-foot"><span>Bài 5 · Long-running Apps</span><a href="https://assets.claude.com/555910f9adb3938734940224e7a6f4c7cbbbd8f2.mp4" target="_blank" rel="noopener">Mở MP4 ↗</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2>▶ Playlist 6 Video YouTube Chính thức (Nhấn để phát inline hoặc mở YouTube)</h2>
+        <div class="media-grid cols-2">
+          <div class="video-card">
+            <div class="yt-box" data-yt="D7_ipDqhtwk"><img src="https://i.ytimg.com/vi/D7_ipDqhtwk/hqdefault.jpg" alt="How We Build Effective Agents" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge claude" style="width:fit-content">Anthropic · Bài 1</span><div class="video-title">How We Build Effective Agents — Barry Zhang</div><div class="video-foot"><span>AI Engineer</span><a href="https://www.youtube.com/watch?v=D7_ipDqhtwk" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="2YHa1vhnmK0"><img src="https://i.ytimg.com/vi/2YHa1vhnmK0/hqdefault.jpg" alt="Introducing Agents API" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge openai" style="width:fit-content">OpenAI · Bài 2</span><div class="video-title">Introducing the Agents API</div><div class="video-foot"><span>OpenAI Official</span><a href="https://www.youtube.com/watch?v=2YHa1vhnmK0" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="CXhYDOvgpuU"><img src="https://i.ytimg.com/vi/CXhYDOvgpuU/hqdefault.jpg" alt="Claude Plays Pokemon" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge claude" style="width:fit-content">Anthropic · Bài 3</span><div class="video-title">Lessons on AI agents from Claude Plays Pokémon</div><div class="video-foot"><span>Anthropic Official</span><a href="https://www.youtube.com/watch?v=CXhYDOvgpuU" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="CEvIs9y1uog"><img src="https://i.ytimg.com/vi/CEvIs9y1uog/hqdefault.jpg" alt="Build Skills Instead" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge claude" style="width:fit-content">Anthropic · Bài 4</span><div class="video-title">Don't Build Agents, Build Skills Instead</div><div class="video-foot"><span>Barry Zhang &amp; Mahesh Murag</span><a href="https://www.youtube.com/watch?v=CEvIs9y1uog" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="9WiBJRO84yY"><img src="https://i.ytimg.com/vi/9WiBJRO84yY/hqdefault.jpg" alt="Building on Codex Harness" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge openai" style="width:fit-content">OpenAI · Bài 5</span><div class="video-title">Building on the Codex Harness — Dominik Kundel</div><div class="video-foot"><span>AI Engineer</span><a href="https://www.youtube.com/watch?v=9WiBJRO84yY" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+          <div class="video-card">
+            <div class="yt-box" data-yt="b7l_Dhe1h8M"><img src="https://i.ytimg.com/vi/b7l_Dhe1h8M/hqdefault.jpg" alt="DevDay 2026 Harness-as-a-Service" loading="lazy"/><div class="play-overlay"><div class="play-circle"><div class="play-triangle"></div></div></div></div>
+            <div class="video-meta"><span class="badge openai" style="width:fit-content">OpenAI · Bài 5</span><div class="video-title">Harness-as-a-Service: Agents API | DevDay 2026</div><div class="video-foot"><span>OpenAI Official</span><a href="https://www.youtube.com/watch?v=b7l_Dhe1h8M" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+          </div>
+        </div>
+        <div class="callout" style="margin-top:12px;">
+          <strong>Lưu ý khi mở file HTML trực tiếp từ ổ cứng (<code>file://</code>):</strong> Một số trình duyệt chặn nhúng iframe YouTube trên giao thức <code>file://</code> (YouTube Error 153). Nếu gặp lỗi này, bạn chỉ cần nhấn link <strong>YouTube ↗</strong> góc dưới mỗi thẻ, hoặc chạy nhanh <code>python3 -m http.server</code> trong thư mục chứa file để xem nhúng trực tiếp hoàn hảo.
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn" onclick="openTab('tab-0')" type="button">← Quay lại Mục lục</button>
+        <button class="btn primary" onclick="openTab('tab-1')" type="button">Học từ Bài 1 →</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MOBILE STICKY BOTTOM BAR -->
+<div class="mobile-bar" id="mobileBar" aria-label="Điều hướng nhanh">
+  <button class="btn" id="mobPrev" type="button">← Trước</button>
+  <span class="mobile-bar-label" id="mobLabel">00 · Lộ trình</span>
+  <button class="btn primary" id="mobNext" type="button">Tiếp →</button>
+</div>
+
+<!-- LIGHTBOX MODAL -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+  <button class="lightbox-close" id="lightboxClose" type="button">✕ Đóng</button>
+  <img id="lightboxImg" src="" alt="" />
+  <div class="lightbox-caption" id="lightboxCap"></div>
+</div>
+
+<script>
+  (function () {
+    // Detect standalone browser vs inline iframe (T3 html_render)
+    try {
+      if (window.self === window.top) {
+        document.body.classList.add('standalone');
+      }
+    } catch (e) {}
+
+    var STORAGE_KEY = 'ce_course_done_v1';
+    var THEME_KEY = 'ce_course_theme_v1';
+    var doneSet = new Set();
+
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) saved.forEach(function (x) { doneSet.add(x); });
+      if (localStorage.getItem(THEME_KEY) === 'light') {
+        document.body.classList.add('light-mode');
+      }
+    } catch (e) {}
+
+    function renderProgress() {
+      var count = doneSet.size;
+      var pct = Math.round((count / 6) * 100);
+      var bar = document.getElementById('progressBar');
+      var txt = document.getElementById('progressText');
+      if (bar) bar.style.width = pct + '%';
+      if (txt) txt.textContent = count + '/6 bài';
+
+      ['tab-1','tab-2','tab-3','tab-4','tab-5','tab-6'].forEach(function (id) {
+        var check = document.querySelector('[data-check="' + id + '"]');
+        var btn = document.querySelector('[data-complete="' + id + '"]');
+        var isDone = doneSet.has(id);
+        if (check) check.textContent = isDone ? '✓' : '';
+        if (btn) {
+          btn.classList.toggle('done', isDone);
+          btn.textContent = isDone ? '✓ Đã hoàn thành' : '✓ Đánh dấu đã học Bài ' + id.split('-')[1];
+        }
+      });
+    }
+
+    var TAB_ORDER = ['tab-0', 'tab-1', 'tab-2', 'tab-3', 'tab-4', 'tab-5', 'tab-6', 'tab-media'];
+    var TAB_LABELS = {
+      'tab-0': '00 · Lộ trình & Bộ lọc',
+      'tab-1': 'Bài 1 · Nền tảng',
+      'tab-2': 'Bài 2 · Ngắn hạn',
+      'tab-3': 'Bài 3 · RAG & Memory',
+      'tab-4': 'Bài 4 · Tools & Skills',
+      'tab-5': 'Bài 5 · Harness',
+      'tab-6': 'Bài 6 · Multi-Agent',
+      'tab-media': '▶ Kho Video & Sơ đồ'
+    };
+    var currentTab = 'tab-0';
+
+    function updateMobileBar() {
+      var idx = TAB_ORDER.indexOf(currentTab);
+      var prev = document.getElementById('mobPrev');
+      var next = document.getElementById('mobNext');
+      var lbl = document.getElementById('mobLabel');
+      if (lbl) lbl.textContent = TAB_LABELS[currentTab] || '';
+      if (prev) prev.disabled = idx <= 0;
+      if (next) next.disabled = idx >= TAB_ORDER.length - 1;
+    }
+
+    window.openTab = function (tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.lesson-pane').forEach(function (p) {
+        p.classList.toggle('active', p.id === tabId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(function (b) {
+        var active = b.getAttribute('data-target') === tabId;
+        b.classList.toggle('active', active);
+        if (active && b.scrollIntoView) {
+          try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
+      });
+      updateMobileBar();
+      if (document.body.classList.contains('standalone')) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    var mobPrevBtn = document.getElementById('mobPrev');
+    var mobNextBtn = document.getElementById('mobNext');
+    if (mobPrevBtn) mobPrevBtn.addEventListener('click', function () {
+      var idx = TAB_ORDER.indexOf(currentTab);
+      if (idx > 0) openTab(TAB_ORDER[idx - 1]);
+    });
+    if (mobNextBtn) mobNextBtn.addEventListener('click', function () {
+      var idx = TAB_ORDER.indexOf(currentTab);
+      if (idx < TAB_ORDER.length - 1) openTab(TAB_ORDER[idx + 1]);
+    });
+    updateMobileBar();
+
+    document.querySelectorAll('.nav-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openTab(btn.getAttribute('data-target'));
+      });
+    });
+
+    document.querySelectorAll('[data-complete]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-complete');
+        if (doneSet.has(id)) doneSet.delete(id);
+        else doneSet.add(id);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(doneSet))); } catch (e) {}
+        renderProgress();
+      });
+    });
+
+    // Theme toggle (standalone)
+    var themeBtn = document.getElementById('themeToggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        document.body.classList.toggle('light-mode');
+        try {
+          localStorage.setItem(THEME_KEY, document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        } catch (e) {}
+      });
+    }
+
+    // Knowledge Filter
+    document.querySelectorAll('.filter-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var f = chip.getAttribute('data-filter');
+        document.querySelectorAll('.filter-chip').forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+        document.querySelectorAll('#filterList .filter-item').forEach(function (item) {
+          var show = (f === 'all' || item.getAttribute('data-cat') === f);
+          item.classList.toggle('hidden', !show);
+        });
+      });
+    });
+
+    // Quiz reveal
+    document.querySelectorAll('.quiz-q').forEach(function (q) {
+      q.addEventListener('click', function () {
+        q.parentElement.classList.toggle('open');
+      });
+    });
+
+    // Click-to-play YouTube cards
+    document.querySelectorAll('.yt-box').forEach(function (box) {
+      box.addEventListener('click', function () {
+        if (box.querySelector('iframe')) return;
+        var id = box.getAttribute('data-yt');
+        var iframe = document.createElement('iframe');
+        iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+        iframe.title = 'YouTube video player';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.allowFullscreen = true;
+        box.innerHTML = '';
+        box.appendChild(iframe);
+      });
+    });
+
+    // Lightbox
+    var lb = document.getElementById('lightbox');
+    var lbImg = document.getElementById('lightboxImg');
+    var lbCap = document.getElementById('lightboxCap');
+    window.openLightbox = function (src, cap) {
+      lbImg.src = src;
+      lbImg.alt = cap || '';
+      lbCap.textContent = cap || '';
+      lb.classList.add('open');
+    };
+    function closeLightbox() { lb.classList.remove('open'); }
+    document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+    lb.addEventListener('click', function (e) { if (e.target === lb) closeLightbox(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
+
+    renderProgress();
+  })();
+</script>
+</body>
+</html>
